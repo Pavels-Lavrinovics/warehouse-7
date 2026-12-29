@@ -11,13 +11,13 @@ DRAWINGS.pentagram = [
   ['#d8201a', 8, 'M194 214C214 158 238 92 259 17C276 76 300 146 327 219C278 180 218 134 146 99C214 96 291 97 371 91C311 131 247 172 184 221'],
 ]; // prettier-ignore
 
-// Marks on the crates, sprayed through a stencil: lines of text in a 512 x 256 frame, ^ is an arrow
+// Marks on the crates in Latvian, sprayed through a stencil: lines of text in a 512 x 256 frame, ^ is an arrow
 const INK = '#1a1917';
 const STENCILS = {
-  up: ['^ ВЕРХ ^'],
-  careful: ['НЕ КАНТОВАТЬ'],
-  store: ['СКЛАД № 7', 'МЕСТО 14'],
-  weight: ['БРУТТО 120 КГ', 'НЕТТО 96 КГ'],
+  up: ['^ AUGŠA ^'],
+  careful: ['NEAPGĀZT'],
+  store: ['NOLIKTAVA 7', 'VIETA 14'],
+  weight: ['BRUTO 120 KG', 'NETO 96 KG'],
 };
 function stencil(g, lines) {
   const size = lines.length > 1 ? 84 : 120;
@@ -31,7 +31,7 @@ function stencil(g, lines) {
       w = Math.min(470, g.measureText(text).width);
     if (text.includes('^')) {
       for (const x of [70, 442]) g.fill(new Path2D(`M${x} 66l34 44h-22v80h-24v-80h-22z`));
-      g.fillText('ВЕРХ', 256, y, 290);
+      g.fillText(text.replace(/[ ^]/g, ''), 256, y, 290);
     } else g.fillText(text, 256, y, 470);
     // thin bridges that hold the stencil together
     g.globalCompositeOperation = 'destination-out';
