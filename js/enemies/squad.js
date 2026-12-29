@@ -6,7 +6,7 @@ import { nearest, cx, cz } from './nav.js';
 import { GEO, CL } from './model.js';
 import { MAX, pose } from './pose.js';
 import { startRagdoll, pushRagdoll, stepRagdoll } from './ragdoll.js';
-import { alert, spot, sense, brain } from './brain.js';
+import { alertEnemy, spot, sense, brain } from './brain.js';
 
 const SPAWN = [
   [-7, -4],
@@ -147,7 +147,7 @@ export class Squad {
     for (const e of this.list)
       if (e.alive && e.st !== 'combat') {
         const d = Math.hypot(p.x - e.pos.x, p.z - e.pos.z);
-        if (d < r) alert(e, p, r > 20 ? rand(1.2, 5) : rand(0.2, 0.7));
+        if (d < r) alertEnemy(e, p, r > 20 ? rand(1.2, 5) : rand(0.2, 0.7));
       }
   }
   nearMiss(p) {
@@ -156,7 +156,7 @@ export class Squad {
         const d = p.distanceTo(V(e.pos.x, 1.1, e.pos.z));
         if (d < 1.7) {
           e.sup = Math.min(2.2, e.sup + 0.7);
-          alert(e, this.G.player.eye, 0.1);
+          alertEnemy(e, this.G.player.eye, 0.1);
         }
       }
   }
@@ -239,7 +239,8 @@ export class Squad {
     o.flat = true;
     o.snd = 'magDrop';
     for (const q of this.list)
-      if (q.alive && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 9) alert(q, this.G.player.eye, rand(0.3, 1));
+      if (q.alive && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 9)
+        alertEnemy(q, this.G.player.eye, rand(0.3, 1));
     if (this.down === this.list.length && this.G.player.alive) this.G.onClear();
   }
   pose(dt) {

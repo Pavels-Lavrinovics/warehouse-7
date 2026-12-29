@@ -7,7 +7,7 @@ function eye(e) {
   return V(e.pos.x, lerp(1.62, 1.08, e.cr), e.pos.z);
 }
 
-export function alert(e, p, delay) {
+export function alertEnemy(e, p, delay) {
   if (e.st === 'combat') return;
   const first = e.st === 'idle';
   e.st = 'alert';
@@ -33,7 +33,7 @@ export function spot(squad, e, react) {
   squad.known = e.last;
   for (const q of squad.list)
     if (q !== e && q.alive && q.st !== 'combat' && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 13)
-      alert(q, p.eye, rand(1, 3));
+      alertEnemy(q, p.eye, rand(1, 3));
 }
 
 function go(e, x, z, sp) {
