@@ -65,6 +65,11 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
 
 const SURF = /* glsl */ `
 const float PAINT = .68; // roughness of the wall paint: .6 is glossy, .75 has no reflections
+// The noise texture without visible tiling: patches of it are shifted and turned at random and blended
+vec4 patchy(vec2 x, vec2 dx, vec2 dy, float i){ float a = i * 2.4, c = cos(a), n = sin(a); mat2 m = mat2(c, n, -n, c);
+  return textureGrad(tNoise, m * x + fract(vec2(.754, .569) * i), m * dx, m * dy); }
+vec4 wild(vec2 x){ vec2 dx = dFdx(x), dy = dFdy(x); float k = textureLod(tNoise, x * .1237, 3.).r * 11., i = floor(k);
+  return mix(patchy(x, dx, dy, i), patchy(x, dx, dy, i + 1.), smoothstep(.25, .75, k - i)); }
 // Dirty water running down a wall: x along the wall, d metres below the edge it comes from.
 // Streaks come in groups with clean wall between them. The noise is a regular grid, so x is bent
 // and two scales that do not line up are mixed, otherwise the streaks are evenly spaced.
@@ -80,7 +85,7 @@ float sillLeak(vec3 P, vec3 N, float x, float y){
   return m > 0. ? m * leak(x + 3.7, ${f(WIN.y0)} - y, 2.6) : 0.; }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
-  vec4 a = texture(tNoise, u * .055), b = texture(tNoise, u * .23 + .3), d = texture(tNoise, u * 1.3); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
+  vec4 a = texture(tNoise, u * .055), b = wild(u * .23 + .3), d = wild(u * 1.3 + 5.); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
   ro = .9; me = 0.; h = 0.;
   if (k == 0) {
     c *= .62 + .55 * a.r + .28 * (d.a - .5) + .25 * (b.g - .5);
@@ -91,7 +96,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c *= mix(1., .5, wet); ro = mix(.75, .28, wet); ro = mix(ro, .03, pud); h *= 1. - .85 * wet;
     c = mix(c, vec3(.24,.225,.19), smoothstep(.6, .8, d.g) * .3 * (1. - wet));
   } else if (k == 1) {
-    vec4 m = texture(tNoise, u * 4.7 + .6); // seen only close up
+    vec4 m = wild(u * 4.7 + 9.); // seen only close up
     vec2 q = (u + (vec2(d.g, d.r) - .5) * .009) / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.49, .455, g.x) * smoothstep(.48, .37, g.y);
     br *= 1. - .7 * smoothstep(.68, .78, d.r * .3 + m.g * .3 + b.r * .4); // chipped bricks
     vec3 brick = mix(vec3(.27,.255,.23) * (.7 + .6 * m.g), mix(vec3(.20,.115,.085), vec3(.29,.18,.135), hash(id)) * (.45 + .5 * d.g + .5 * m.g), br);
@@ -129,7 +134,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c = mix(c, vec3(dot(c, vec3(.33))) , .25);
   } else if (k == 5) {
     float ru = smoothstep(.46, .64, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.6, .9, ru); me = .15 * (1. - ru); // old paint, not chrome
-    c *= .85 + .3 * texture(tNoise, u * 4.7).g; h = .001 * d.g;
+    c *= .85 + .3 * wild(u * 4.7).g; h = .001 * d.g;
   } else if (k == 6) {
     c *= .65 + .4 * a.g + .15 * b.r; c *= .8 + .28 * smoothstep(.2, .75, b.g);
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
