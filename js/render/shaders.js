@@ -91,18 +91,25 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c *= mix(1., .5, wet); ro = mix(.75, .28, wet); ro = mix(ro, .03, pud); h *= 1. - .85 * wet;
     c = mix(c, vec3(.24,.225,.19), smoothstep(.6, .8, d.g) * .3 * (1. - wet));
   } else if (k == 1) {
-    vec2 q = u / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.5, .46, g.x) * smoothstep(.5, .4, g.y);
-    vec3 brick = mix(vec3(.30,.28,.25), mix(vec3(.20,.115,.085), vec3(.29,.18,.135), hash(id)) * (.7 + .5 * d.g), br);
-    float edge = a.g * .6 + b.r * .5 + .05 * (d.a - .5) + .1 * smoothstep(1., 0., v) + .06 * smoothstep(5.5, 8., v), pl = smoothstep(.70, .685, edge);
-    vec3 pla = mix(vec3(.45,.44,.40), vec3(.21,.265,.25), smoothstep(1.72, 1.70, v)) * (.75 + .35 * b.g + .12 * (d.a - .5));
+    vec4 m = texture(tNoise, u * 4.7 + .6); // seen only close up
+    vec2 q = (u + (vec2(d.g, d.r) - .5) * .009) / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.49, .455, g.x) * smoothstep(.48, .37, g.y);
+    br *= 1. - .7 * smoothstep(.68, .78, d.r * .3 + m.g * .3 + b.r * .4); // chipped bricks
+    vec3 brick = mix(vec3(.27,.255,.23) * (.7 + .6 * m.g), mix(vec3(.20,.115,.085), vec3(.29,.18,.135), hash(id)) * (.45 + .5 * d.g + .5 * m.g), br);
+    float edge = a.g * .6 + b.r * .5 + .05 * (d.g - .5) + .015 * (m.g - .5) + .1 * smoothstep(1., 0., v) + .06 * smoothstep(5.5, 8., v), pl = smoothstep(.70, .685, edge);
+    float vp = v + .02 * (d.g - .5); // the painter's hand was not steady
+    vec3 pla = mix(vec3(.45,.44,.40), vec3(.21,.265,.25), smoothstep(1.715, 1.705, vp)) * (.75 + .35 * b.g + .12 * (d.a - .5)) * (.86 + .28 * m.g);
+    float chip = smoothstep(.635, .66, a.r * .3 + b.g * .3 + d.r * .22 + m.g * .18); // flakes of paint are gone; four scales, so it does not repeat
+    pla = mix(pla, vec3(.37,.365,.34) * (.75 + .4 * m.g), chip * .7);
     pla = mix(pla, vec3(.36,.35,.32), smoothstep(.62, .66, edge) * .8);
-    pla *= 1. - .1 * smoothstep(.012, .004, abs(v - 1.71));
+    pla *= 1. - .1 * smoothstep(.012, .004, abs(vp - 1.71));
     float ck = smoothstep(.9, .97, b.b) * smoothstep(.42, .55, a.g); pla *= 1. - .6 * ck;
     pla *= mix(vec3(1.), vec3(.66,.60,.48), smoothstep(.5, .72, b.r * .6 + a.b * .4) * .8);
+    float lip = smoothstep(.012, .003, fwidth(edge)); // the thickness of the plaster, from afar it would look like an outline
+    brick *= 1. - .45 * lip * smoothstep(.73, .70, edge); pla *= 1. + .2 * lip * smoothstep(.67, .685, edge);
     c = mix(brick, pla, pl); c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
     float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
     c *= mix(vec3(1.), vec3(.42,.39,.34), top * .85); c = mix(c, c * vec3(.62,.42,.27), sill * .9); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
-    h = pl * (.016 - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g; ro = mix(.95, PAINT, pl * step(v, 1.7));
+    h = pl * (.004 + .012 * lip - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g + .0006 * m.g - .0012 * chip * pl; ro = mix(.95, PAINT, pl * step(vp, 1.71) * (1. - chip));
   } else if (k == 2) {
     c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
@@ -121,7 +128,8 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c *= .7 + .4 * b.r; vec2 n = abs(e2 - .05); c *= 1. - .6 * fr * smoothstep(.012, .006, length(n)) ; ro = .85;
     c = mix(c, vec3(dot(c, vec3(.33))) , .25);
   } else if (k == 5) {
-    float ru = smoothstep(.52, .62, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.45, .9, ru); me = .5 * (1. - ru); h = .001 * d.g;
+    float ru = smoothstep(.46, .64, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.6, .9, ru); me = .15 * (1. - ru); // old paint, not chrome
+    c *= .85 + .3 * texture(tNoise, u * 4.7).g; h = .001 * d.g;
   } else if (k == 6) {
     c *= .65 + .4 * a.g + .15 * b.r; c *= .8 + .28 * smoothstep(.2, .75, b.g);
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
