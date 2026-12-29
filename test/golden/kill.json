@@ -1,9 +1,9 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "enemy": "744efcd1b0d9d31b",
-  "hit": "6ff45fd92f2743ad",
-  "body": "3bc920e9031ed88f"
+  "enemy": "8a7dadd024eff110",
+  "hit": "9d9509e99a27b6db",
+  "body": "eb4a9058e2b293e1"
  },
  "states": {
   "enemy": {

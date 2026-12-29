@@ -113,8 +113,10 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     float lip = smoothstep(.012, .003, fwidth(edge)); // the thickness of the plaster, from afar it would look like an outline
     brick *= 1. - .45 * lip * smoothstep(.73, .70, edge); pla *= 1. + .2 * lip * smoothstep(.67, .685, edge);
     c = mix(brick, pla, pl);
-#ifdef GRAFFITI
-    c = mix(c, spray.rgb * (.75 + .4 * m.g), spray.a * mix(.35 + .4 * br, 1. - .85 * chip, pl)); // dirt and streaks go over it
+#ifdef PAPER
+    c = mix(c, spray.rgb * (.85 + .25 * m.g), spray.a); pl = mix(pl, 1., spray.a); vp = mix(vp, 2., spray.a);
+#elif defined(GRAFFITI)
+    c = mix(c, spray.rgb * (.75 + .4 * m.g), spray.a * mix(.5 + .35 * br, 1. - .6 * chip, pl)); // dirt and streaks go over it
 #endif
     c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
     float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
@@ -147,7 +149,10 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   } else if (k == 7) {
     c *= .75 + .3 * b.g; c *= 1. - .35 * smoothstep(.006, .002, abs(f.x - f.z * .5)); c = mix(c, vec3(.42,.36,.25), .5 * step(abs(f.x - f.z * .5), .03) * step(.5, abs(N.y) + step(f.w - .1, f.y))); c *= .8 + .2 * smoothstep(0., .03, e);
   } else { c *= .7 + .5 * b.g; ro = .7; }
-#ifdef GRAFFITI
+#ifdef PAPER
+  if (k != 1) c = mix(c, spray.rgb * (.65 + .35 * b.g + .2 * d.g), spray.a);
+  ro = mix(ro, .92, spray.a); me *= 1. - spray.a; h = mix(h, .0025 * b.b + .001 * d.g, spray.a); // slightly wavy sheet
+#elif defined(GRAFFITI)
   if (k != 1) c = mix(c, spray.rgb * (.7 + .5 * b.g), spray.a * smoothstep(.72, .55, d.r * .5 + b.g * .5));
 #endif
 }`;

@@ -1,9 +1,9 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "wounded": "984727ba178a3a6e",
-  "falling": "ecc6c6f6c17ac224",
-  "end": "f8d41cd42517d89f"
+  "wounded": "4ea0bb367fc0a9cb",
+  "falling": "d9465b192363d75c",
+  "end": "415b0c96d39f284f"
  },
  "states": {
   "wounded": {

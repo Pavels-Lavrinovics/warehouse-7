@@ -1,7 +1,8 @@
 // Graffiti: drawn once into a texture atlas, then painted onto the walls by the level shader.
 // Every drawing is used in one place only, so nothing on the map repeats.
-import * as THREE from 'three';
-import { boxes, OFFICE, DIVIDER, ROOM } from '../level.js';
+import { OFFICE, DIVIDER, ROOM } from '../level.js';
+import { decalTexture, onWall } from './decals.js';
+import { DRAWINGS } from './drawings.js';
 
 // Letters as pen strokes in a box one unit high, y up
 const L = {
@@ -183,32 +184,49 @@ function tag(g, x0, y0, ...signs) {
     signature(g, word, color, w, x0 + cx * 512, y0 + cy * 256, size, x0, y0);
 }
 
-// [word, colour, outline colour]
+// a drawing from Figma, w x h is the size of its frame
+function sketch(g, name, x0, y0, w, h) {
+  g.lineCap = g.lineJoin = 'round';
+  g.translate(x0, y0);
+  g.beginPath();
+  g.rect(4, 4, w - 8, h - 8);
+  g.clip();
+  for (const [color, line, d] of DRAWINGS[name]) {
+    const path = new Path2D(d);
+    g.strokeStyle = g.fillStyle = g.shadowColor = color;
+    g.shadowBlur = line * 0.8; // soft edge of a spray can
+    g.lineWidth = line;
+    if (line) g.stroke(path);
+    else g.fill(path);
+  }
+}
+
+// name of a drawing, or [word, colour, outline colour]
 const PIECES = [
   ['NOVA', '#8b9a9b', '#131416'],
   ['ZERK', '#b9b6aa', '#141822'],
   ['KRUST', '#8f4a38', '#121212'],
-  ['VOLT', '#4c6a72', '#111315'],
+  'igor',
 ];
-// signatures in one drawing: [word, colour, line width, centre as a share of the drawing, letter height]
+// name of a drawing, or signatures next to each other: [word, colour, line width, centre as a share of the drawing, letter height]
 const INK = '#101113',
   WHITE = '#cfcdc3',
   RED = '#6f2720',
   BLUE = '#22364f';
 const TAGS = [
-  [['ECHO', INK, 6, 0.48, 0.45, 112]],
-  [['SAINT', INK, 5, 0.42, 0.36, 78], ['KID', RED, 4, 0.7, 0.72, 58]],
-  [['DUX', RED, 9, 0.45, 0.5, 125]],
-  [['OMEN', INK, 7, 0.45, 0.4, 96], ['ASH', INK, 4, 0.74, 0.76, 50], ['X', INK, 5, 0.12, 0.72, 48]],
+  'style',
+  'short',
+  'reader',
+  'zone',
   [['RAZOR', WHITE, 6, 0.48, 0.5, 92]],
-  [['LUMA', INK, 5, 0.36, 0.34, 74], ['TIK', BLUE, 6, 0.68, 0.64, 82]],
+  'cops',
   [['MIRA', BLUE, 7, 0.48, 0.48, 104]],
-  [['EXIT>', RED, 9, 0.42, 0.5, 86]],
-  [['HEX', INK, 9, 0.4, 0.44, 110], ['NIL', WHITE, 4, 0.76, 0.74, 54]],
+  'prime',
+  'good',
   [['NORTH', INK, 5, 0.48, 0.42, 86], ['DOK', INK, 4, 0.3, 0.8, 44]],
-  [['TOXY', '#2c4a3e', 8, 0.47, 0.5, 108]],
+  'green',
   [['KIDA', INK, 6, 0.36, 0.42, 88], ['SEK', RED, 5, 0.75, 0.55, 70]],
-  [['VANDAL', INK, 6, 0.47, 0.48, 80]],
+  'nike',
   [['CORE', WHITE, 7, 0.46, 0.46, 104]],
   [['ASHER', INK, 7, 0.46, 0.4, 82], ['VO', INK, 5, 0.7, 0.78, 56]],
   [['SEKTOR7', RED, 5, 0.47, 0.5, 72]],
@@ -229,19 +247,14 @@ export function graffitiTexture() {
   PIECES.forEach((p, i) => {
     const x = (i % 2) * 1024,
       y = (i >> 1) * 512;
-    cell(x, y, 1024, 512, () => piece(g, ...p, x, y));
+    cell(x, y, 1024, 512, () => (typeof p === 'string' ? sketch(g, p, x, y, 1024, 512) : piece(g, ...p, x, y)));
   });
   TAGS.forEach((t, i) => {
     const x = (i % 4) * 512,
       y = 1024 + (i >> 2) * 256;
-    cell(x, y, 512, 256, () => tag(g, x, y, ...t));
+    cell(x, y, 512, 256, () => (typeof t === 'string' ? sketch(g, t, x, y, 512, 256) : tag(g, x, y, ...t)));
   });
-  const t = new THREE.CanvasTexture(c);
-  t.premultiplyAlpha = true;
-  t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.anisotropy = 8;
-  return t;
+  return decalTexture(c);
 }
 
 // Where they are: number of the drawing, wall (axis of its normal, side, coordinate), place along the wall, height, width.
@@ -256,60 +269,28 @@ const PLACES = {
     [0, 1, E, 2, 1.45, 4.2],
   ],
   tags: [
-    [2, -1, ROOM.z, -15.1, 1.65, 2],
-    [0, -1, W, -0.9, 1.9, 1.6],
-    [2, -1, ROOM.z, -9.6, 1.75, 2.2],
-    [0, 1, -ROOM.x, 9.6, 1.6, 2.6],
+    [2, -1, ROOM.z, -14.9, 1.7, 2.7],
+    [0, -1, W, -0.9, 1.7, 2.4],
+    [2, -1, ROOM.z, -9.6, 1.6, 2.8],
+    [0, 1, -ROOM.x, 9.6, 1.6, 2.9],
     [0, 1, -ROOM.x, 5.2, 1.9, 1.7],
-    [0, 1, -ROOM.x, -8, 1.7, 2.2],
+    [0, 1, -ROOM.x, -8, 1.65, 3],
     [2, 1, -ROOM.z, -17.2, 1.7, 2],
-    [0, -1, W, 11.2, 1.6, 2.2],
-    [2, -1, ROOM.z, 8.6, 1.7, 2.4],
+    [0, -1, W, 11.2, 1.6, 2.4],
+    [2, -1, ROOM.z, 8.6, 1.65, 2.8],
     [2, -1, ROOM.z, 13, 1.6, 2],
-    [0, -1, ROOM.x, 11, 1.65, 2.2],
+    [0, -1, ROOM.x, 11, 1.55, 2.8],
     [0, 1, E, 11, 1.7, 2],
-    [2, 1, -ROOM.z, 8, 1.7, 2.2],
+    [2, 1, -ROOM.z, 8, 1.6, 2.9],
     [2, 1, OFFICE.z, 11, 1.7, 1.7],
     [0, -1, OFFICE.x, -7.6, 1.6, 2.2],
     [2, 1, -ROOM.z, 12.6, 1.6, 2],
   ],
 };
 
-// Rectangles on the walls: the box they lie on and their corners in the wall and in the atlas
 export function graffitiQuads() {
-  const out = [];
-  const put = ([ax, s, at, along, y, w], uv) => {
-    const o = ax === 0 ? 2 : 0,
-      h = w / 2,
-      i = boxes.findIndex(
-        (b) =>
-          b.vis &&
-          Math.abs((s > 0 ? b.b : b.a)[ax] - at) < 1e-3 &&
-          b.a[o] <= along - w / 2 && b.b[o] >= along + w / 2 && b.a[1] <= y - h / 2 && b.b[1] >= y + h / 2, // prettier-ignore
-      );
-    if (i < 0) throw new Error(`graffiti hangs off a wall at ${[ax, at, along]}`);
-    const flip = ax === 0 ? -s : s; // text reads from left to right for someone facing the wall
-    out.push({
-      i,
-      ax,
-      s,
-      corners: [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ].map(([p, q]) => {
-        const pos = [0, 0, 0];
-        pos[ax] = at;
-        pos[o] = along + (p * w) / 2;
-        pos[1] = y + (q * h) / 2;
-        const u = (p * flip + 1) / 2,
-          v = (q + 1) / 2;
-        return { pos, uv: [uv[0] + u * uv[2], uv[1] + v * uv[3]] };
-      }),
-    });
-  };
-  PLACES.pieces.forEach((p, i) => put(p, [(i % 2) / 2, 0.75 - (i >> 1) / 4, 0.5, 0.25]));
-  PLACES.tags.forEach((p, i) => put(p, [(i % 4) / 4, 0.375 - (i >> 2) / 8, 0.25, 0.125]));
-  return out;
+  return [
+    ...PLACES.pieces.map((p, i) => onWall(p, 0.5, [(i % 2) / 2, 0.75 - (i >> 1) / 4, 0.5, 0.25])),
+    ...PLACES.tags.map((p, i) => onWall(p, 0.5, [(i % 4) / 4, 0.375 - (i >> 2) / 8, 0.25, 0.125])),
+  ];
 }
