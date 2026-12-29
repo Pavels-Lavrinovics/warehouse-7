@@ -20,7 +20,8 @@ import { launchGame } from './harness.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REFERENCE = path.join(HERE, 'golden');
 const ACTUAL = path.join(HERE, 'golden-actual');
-const SCENES = ['menu', 'tour', 'move', 'gun', 'kill', 'combat', 'death', 'win', 'sounds'];
+const PARALLEL = 4; // browsers; pages of one browser would share a single rendering process
+const SCENES = ['combat', 'gun', 'tour', 'kill', 'move', 'death', 'win', 'menu', 'sounds'];
 
 const { values } = parseArgs({ options: { update: { type: 'boolean' }, scene: { type: 'string' } } });
 if (values.scene && !SCENES.includes(values.scene)) throw new Error(`--scene must be one of: ${SCENES.join(', ')}`);
@@ -344,64 +345,75 @@ function firstDifference(expected, actual, at = '') {
 
 const hash = (picture) => createHash('sha256').update(picture).digest('hex').slice(0, 16);
 const readJson = async (file) => JSON.parse(await readFile(file, 'utf8'));
-const { version, errors, openGame, close } = await launchGame();
-const platform = `${process.platform} ${process.arch}, Chromium ${version}`;
 let problems = 0;
-const report = (message) => {
-  problems++;
-  console.log(`  ${message}`);
-};
+const errors = [];
 
-try {
-  await rm(ACTUAL, { recursive: true, force: true });
-  await mkdir(values.update ? REFERENCE : ACTUAL, { recursive: true });
-  for (const scene of scenes) {
-    const file = path.join(REFERENCE, `${scene}.json`);
-    const page = await openGame(seedRandom);
-    const checkpoints = await page.evaluate(playScene, scene);
-    const states = Object.fromEntries(checkpoints.map((c) => [c.label, c.state]));
-    const pictures = Object.fromEntries(checkpoints.filter((c) => c.picture).map((c) => [c.label, hash(c.picture)]));
-    console.log(`${scene}: ${checkpoints.length} checkpoints`);
+async function runScene(scene, { version, openGame }) {
+  const platform = `${process.platform} ${process.arch}, Chromium ${version}`;
+  const lines = [];
+  const report = (message) => {
+    problems++;
+    lines.push(`  ${message}`);
+  };
+  const file = path.join(REFERENCE, `${scene}.json`);
+  const page = await openGame(seedRandom);
+  const checkpoints = await page.evaluate(playScene, scene);
+  const states = Object.fromEntries(checkpoints.map((c) => [c.label, c.state]));
+  const pictures = Object.fromEntries(checkpoints.filter((c) => c.picture).map((c) => [c.label, hash(c.picture)]));
+  lines.push(`${scene}: ${checkpoints.length} checkpoints`);
 
-    if (values.update) {
-      await writeFile(file, `${JSON.stringify({ platform, pictures, states }, null, 1)}\n`);
-      for (const { label, picture } of checkpoints) {
-        if (picture) await writeFile(path.join(REFERENCE, `${scene}-${label}.png`), picture, 'base64');
-      }
-    } else {
-      const reference = await readJson(file);
-      if (reference.platform !== platform) {
-        console.log(`  note: the reference was made on ${reference.platform}, this is ${platform}`);
-      }
-      for (const label of Object.keys(reference.states)) if (!states[label]) report(`${label}: missing`);
-      // Later states follow from the first one that differs, so only that one is printed
-      for (const [label, state] of Object.entries(states)) {
-        const d = firstDifference(reference.states[label], state);
-        if (!d) continue;
-        report(`${label}: state differs at ${d}`);
-        break;
-      }
-      for (const { label, picture } of checkpoints) {
-        if (!picture) continue;
-        const name = `${scene}-${label}`;
-        if (reference.pictures[label] === pictures[label]) continue;
-        await writeFile(path.join(ACTUAL, `${name}.png`), picture, 'base64');
-        const expected = await readFile(path.join(REFERENCE, `${name}.png`), 'base64').catch(() => null);
-        if (!expected || hash(expected) !== reference.pictures[label]) {
-          report(`${label}: picture differs (no matching reference picture on this machine to compare with)`);
-          continue;
-        }
-        const { summary, mask } = await page.evaluate(comparePictures, [expected, picture]);
-        report(`${label}: ${summary ?? 'same pixels, different PNG encoding'}`);
-        if (mask) await writeFile(path.join(ACTUAL, `${name}-diff.png`), mask, 'base64');
-      }
+  if (values.update) {
+    await writeFile(file, `${JSON.stringify({ platform, pictures, states }, null, 1)}\n`);
+    for (const { label, picture } of checkpoints) {
+      if (picture) await writeFile(path.join(REFERENCE, `${scene}-${label}.png`), picture, 'base64');
     }
-    await page.close();
+  } else {
+    const reference = await readJson(file);
+    if (reference.platform !== platform) {
+      lines.push(`  note: the reference was made on ${reference.platform}, this is ${platform}`);
+    }
+    for (const label of Object.keys(reference.states)) if (!states[label]) report(`${label}: missing`);
+    // Later states follow from the first one that differs, so only that one is printed
+    for (const [label, state] of Object.entries(states)) {
+      const d = firstDifference(reference.states[label], state);
+      if (!d) continue;
+      report(`${label}: state differs at ${d}`);
+      break;
+    }
+    for (const { label, picture } of checkpoints) {
+      if (!picture) continue;
+      const name = `${scene}-${label}`;
+      if (reference.pictures[label] === pictures[label]) continue;
+      await writeFile(path.join(ACTUAL, `${name}.png`), picture, 'base64');
+      const expected = await readFile(path.join(REFERENCE, `${name}.png`), 'base64').catch(() => null);
+      if (!expected || hash(expected) !== reference.pictures[label]) {
+        report(`${label}: picture differs (no matching reference picture on this machine to compare with)`);
+        continue;
+      }
+      const { summary, mask } = await page.evaluate(comparePictures, [expected, picture]);
+      report(`${label}: ${summary ?? 'same pixels, different PNG encoding'}`);
+      if (mask) await writeFile(path.join(ACTUAL, `${name}-diff.png`), mask, 'base64');
+    }
   }
-} finally {
-  await close();
+  await page.close();
+  console.log(lines.join('\n'));
 }
-for (const message of errors.slice(0, 10)) report(`page error: ${message}`);
+
+await rm(ACTUAL, { recursive: true, force: true });
+await mkdir(values.update ? REFERENCE : ACTUAL, { recursive: true });
+const queue = [...scenes];
+const worker = async () => {
+  const game = await launchGame();
+  try {
+    while (queue.length) await runScene(queue.shift(), game);
+  } finally {
+    await game.close();
+    errors.push(...game.errors);
+  }
+};
+await Promise.all(Array.from({ length: Math.min(PARALLEL, scenes.length) }, worker));
+problems += errors.length;
+for (const message of errors.slice(0, 10)) console.log(`page error: ${message}`);
 if (problems) {
   console.log(`\n${problems} problem(s).${values.update ? '' : ' Pictures are in test/golden-actual.'}`);
   process.exitCode = 1;

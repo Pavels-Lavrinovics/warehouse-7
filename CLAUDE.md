@@ -15,7 +15,7 @@ node --check js/main.js # syntax check a single file
 
 npm install && npx playwright install chromium   # once, only for the tests and Prettier
 npm run format                                   # Prettier; run before committing
-npm run test:golden                              # nothing changed? about 30 s
+npm run test:golden                              # nothing changed? about 10 s
 npm run test:golden -- --scene gun               # a single scene
 npm run test:bot -- --fights 50                  # crashes and win rate; 300 fights by default
 npm run test:bot -- --difficulty hard            # run the three difficulties in parallel to save time
