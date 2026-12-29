@@ -134,18 +134,44 @@ void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
   // the height must not jump at the joints: bump() works on 2 x 2 pixels and would draw black dots there
   float near = smoothstep(.0045, .0012, px), side = over > 0. ? min(d, over) : d;
   h = smoothstep(0., max(.012, 5. * px), side) * (.0018 + .0012 * near * gr); }
+// The concrete floor. a, b and d are noises from large to small.
+// distance from a net of cracks, in cells: the border between the nearest two of random points
+float cracks(vec2 u){ vec2 i = floor(u), q = u - i; float d1 = 9., d2 = 9.;
+  for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), n = i + g; float e = length(g + vec2(hash(n), hash(n + 37.)) - q); if (e < d1) { d2 = d1; d1 = e; } else d2 = min(d2, e); }
+  return d2 - d1; }
+// where the forklift used to drive: from the gate through the doorway to the place where it stands
+float tyres(vec2 p, float bend){ float s = p.x < 10.4 ? p.y - 7.3 : p.y > 4.3 ? length(p - vec2(10.4, 4.3)) - 3. : p.x - 13.4;
+  if (p.x > 10.4 && p.y < 2.6) return 0.; float t = abs(abs(s + bend) - .43), o = abs(abs(length(p - vec2(-10.6, 3.2)) - 4.1) - .43) + step(p.x, -11.) * 9.;
+  return smoothstep(.1, .05, t) + .8 * smoothstep(.09, .05, o); }
+void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out float h){
+  vec2 u = P.xz; float px = max(length(fwidth(u)), .0004); vec4 m = wild(u * 4.3 + 11.), g = wild(u * 17. + 3.); // m and g show only close up
+  // cement with sand: cloudy, with grains and pores
+  c *= .66 + .42 * a.r + .22 * (b.g - .5) + .2 * (d.g - .5) + .22 * (m.g - .5) + .3 * (g.a - .5) + .14 * (d.a - .5);
+  c = mix(c, c * vec3(1.05, 1., .92), smoothstep(.4, .7, b.g)); c = mix(c, c * vec3(.62,.58,.52), smoothstep(.55, .75, b.r) * .6);
+  float pore = smoothstep(.74, .84, g.g * .7 + m.r * .3) * smoothstep(.004, .0012, px); c *= 1. - .5 * pore;
+  // the top layer is worn off in places, coarse sand shows there
+  float worn = smoothstep(.55, .62, a.g * .45 + b.r * .3 + d.g * .17 + m.g * .08); c = mix(c, c * (1.12 + .5 * (g.g - .5)) + .012, worn * .8);
+  // saw cuts every 4 m with chipped edges, full of dirt
+  vec2 j = 2. - abs(fract(u / 4.) - .5) * 4.; float jd = min(j.x, j.y), chip = .016 * smoothstep(.5, .8, d.g * .45 + b.g * .35 + m.g * .2), cut = smoothstep(.007 + 1.6 * chip + px, .003 + .5 * chip, jd) * (.75 + .25 * b.g);
+  // cracks run in some of the slabs only
+  vec2 w = u + .5 * (vec2(b.g, b.r) - .5) + .1 * (vec2(d.g, d.r) - .5) + .02 * (m.rg - .5); float where = smoothstep(.42, .54, a.g * .6 + b.r * .4), cr = where > 0. ? cracks(w * .42) : 1.;
+  float line = smoothstep(.006 + px * .42, .002, cr) * where, side = smoothstep(.05, 0., cr) * where;
+  c *= 1. - .3 * side * smoothstep(.4, .6, m.g); c *= 1. - .72 * max(cut, line * min(1., .4 + .003 / px));
+  // rubber, oil, dust along the walls
+  float rub = tyres(u, .12 * (a.r - .5) + .03 * (d.r - .5)) * smoothstep(.38, .6, b.g * .6 + d.g * .4); c *= 1. - .42 * rub;
+  float oil = smoothstep(.66, .72, texture(tNoise, u * .083 + .4).g * .8 + .2 * d.g); c = mix(c, c * vec3(.4, .37, .33), oil * .8);
+  float wall = min(min(${f(ROOM.x)} - abs(u.x), ${f(ROOM.z)} - abs(u.y)), abs(u.x - (${f(DIVIDER.x)})) - ${f(DIVIDER.hw)}), dust = smoothstep(.9, .05, wall + 1.2 * (b.r - .5) + .4 * (d.g - .5));
+  float wet = smoothstep(.55, .66, a.r * .75 + b.g * .3), pud = smoothstep(.655, .685, a.r * .75 + b.g * .3);
+  dust = max(dust * .75, smoothstep(.56, .8, d.g * .7 + m.g * .3) * .4) * (1. - wet); c = mix(c, vec3(.25, .235, .205) * (.75 + .5 * g.g), dust * .6);
+  c *= mix(1., .5, wet); ro = mix(mix(.75, .62, oil), .28, wet); ro = mix(ro, .03, pud);
+  float near = smoothstep(.006, .0015, px);
+  h = (.0012 * d.g + near * (.0007 * m.g + .00025 * g.g - .0006 * pore) - .0012 * worn - .002 * max(cut, line) * near) * (1. - .85 * wet); }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
   vec4 a = texture(tNoise, u * .055), b = wild(u * .23 + .3), d = wild(u * 1.3 + 5.); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
   ro = .9; me = 0.; h = 0.;
   if (k == 0) {
-    c *= .62 + .55 * a.r + .28 * (d.a - .5) + .25 * (b.g - .5);
-    c = mix(c, c * vec3(.62,.58,.52), smoothstep(.55, .75, b.r) * .7);
-    vec2 j = abs(fract(u / 4.) - .5) * 4.; float jn = smoothstep(.022, .008, 2. - max(j.x, j.y)); float cr = smoothstep(.93, .985, b.b) * smoothstep(.45, .6, a.g);
-    c *= 1. - .6 * max(jn, cr); h = -.0015 * max(jn, cr) + .0015 * d.g;
-    float wet = smoothstep(.55, .66, a.r * .75 + b.g * .3), pud = smoothstep(.655, .685, a.r * .75 + b.g * .3);
-    c *= mix(1., .5, wet); ro = mix(.75, .28, wet); ro = mix(ro, .03, pud); h *= 1. - .85 * wet;
-    c = mix(c, vec3(.24,.225,.19), smoothstep(.6, .8, d.g) * .3 * (1. - wet));
+    ground(P, a, b, d, c, ro, h);
   } else if (k == 1) {
     vec4 m = wild(u * 4.7 + 9.); // seen only close up
     vec2 q = (u + (vec2(d.g, d.r) - .5) * .009) / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.49, .455, g.x) * smoothstep(.48, .37, g.y);
