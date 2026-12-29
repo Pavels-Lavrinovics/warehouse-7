@@ -3,13 +3,13 @@
  "pictures": {
   "spawn": "f9c285695a1be989",
   "gate": "7bcef511d0759563",
-  "container": "d588029c1dc48a14",
-  "racks": "d0fd69879c1c4072",
+  "container": "1b0957030032c00d",
+  "racks": "ea0138001bf12acb",
   "skylight": "24d54be2f5e41ccd",
   "east-hall": "df8b7d1d1378580b",
-  "forklift": "6434475f9c3ebf62",
-  "office": "2c7385d8541db7a0",
-  "office-flashlight": "65c1989500ecade7"
+  "forklift": "c2b66843488b2880",
+  "office": "389c5b4fc4114884",
+  "office-flashlight": "d57736d9ee79d676"
  },
  "states": {
   "spawn": {
