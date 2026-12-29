@@ -47,16 +47,21 @@ void main(){
   // motion blur from camera rotation, the weapon barely blurs
   vec2 v=(vel+vec2(-(u.y-.5),(u.x-.5))*roll)*mask; vec3 c=vec3(0.); float w=0.; float j=h1(gl_FragCoord.xy+time*60.)-.5;
   if(dot(v,v)>1e-7){ for(int i=0;i<7;i++){ float f=(float(i)+j)/6.-.5; vec4 s=texture2D(tC,a+v*f); float g=mix(.12,1.,s.a); c+=min(s.rgb,vec3(14.))*g; w+=g; } c/=w; } else c=min(e0,vec3(14.));
-  vec2 ca=(a-.5)*dot(a-.5,a-.5)*.012; c.r=mix(c.r,texture2D(tC,a+ca).r,.8); c.b=mix(c.b,texture2D(tC,a-ca).b,.8);
+  float L=texture2D(tE,vec2(.5)).r; float ex=clamp(.27/exp(L),.16,3.4)*ev;
+  // the edge of the lens splits light into a spectrum; fast turns blur it away
+  vec2 ca=(a-.5)*dot(a-.5,a-.5)*${f(IMAGE.prism)}; float edge=smoothstep(1.,4.,length(ca/px)), still=1.-smoothstep(4.,16.,length(v/px));
+  if(length(ca/px)>.3){ vec3 sp=vec3(0.), sw=vec3(0.), lim=vec3(mix(14.,2.5/ex,edge)); // the limit keeps the colours of very bright windows
+    for(int i=0;i<9;i++){ float t=(float(i)+j+.5)/9.; vec3 k=clamp(1.5-abs(4.*t-vec3(3.,2.,1.)),0.,1.); sp+=k*min(texture2D(tC,a+ca*(t*2.-1.)).rgb,lim); sw+=k; }
+    c=mix(c,sp/sw,still); }
   // the over-sharpening typical of a cheap camera
   vec3 bl=(texture2D(tC,a+px*vec2(1.3,0.)).rgb+texture2D(tC,a-px*vec2(1.3,0.)).rgb+texture2D(tC,a+px*vec2(0.,1.3)).rgb+texture2D(tC,a-px*vec2(0.,1.3)).rgb)*.25;
-  c=max(c+clamp(e0-bl,-c*.5,c*.5+.05)*${f(IMAGE.sharpen)},0.);
-  vec3 bloom=texture2D(tB,a).rgb; float L=texture2D(tE,vec2(.5)).r; float ex=clamp(.27/exp(L),.16,3.4)*ev;
+  c=max(c+clamp(e0-bl,-c*.5,c*.5+.05)*${f(IMAGE.sharpen)}*(1.-edge),0.);
+  vec3 bloom=texture2D(tB,a).rgb; 
   vec3 halo=${f(IMAGE.glow)}*max(bloom-.3/ex,0.); // spreads from bright windows, leaves the rest of the picture clear
   c=mix(c,bloom,${f(IMAGE.bloom)})+halo; c*=ex; vec2 q=(vUv-.5)*asp; c*=mix(1.,.36,smoothstep(.25,1.05,dot(q,q)*1.15));
   c*=1.+flash*smoothstep(.0,.12,abs(fract(vUv.y*.8+time*17.)-.35))*.3;
   vec3 y=tone(c); vec3 hc=tone((mix(texture2D(tH,a).rgb,bloom,${f(IMAGE.bloom)})+halo)*ex); const vec3 W=vec3(.299,.587,.114);
-  y=max(mix(y,vec3(dot(y,W))+hc-dot(hc,W),.5),0.);           // chroma at a lower resolution, as in compressed video
+  y=max(mix(y,vec3(dot(y,W))+hc-dot(hc,W),.5*(1.-edge*still)),0.);           // chroma at a lower resolution, as in compressed video
   float l=dot(y,W); y=mix(vec3(l),y,.74); y=mix(y*vec3(.93,1.01,1.0),y*vec3(1.02,1.0,.95),smoothstep(.1,.8,l)); y=y*.965+vec3(.010,.013,.013)*${f(IMAGE.black)};
   y=mix(y,y*y*(3.-2.*y),.5); y=pow(max(y,0.),vec3(1./2.2));
   float gn=texture2D(tNoise,gl_FragCoord.xy/256.+vec2(h1(vec2(time,1.)),h1(vec2(1.,time)))).a-.5; float g2=h1(gl_FragCoord.xy+fract(time)*91.)-.5;
