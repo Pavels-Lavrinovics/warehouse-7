@@ -84,6 +84,58 @@ float leak(float x, float d, float reach){
 float sillLeak(vec3 P, vec3 N, float x, float y){
   float w = .04, m = abs(N.z) > .5 && abs(P.z) > ${f(ROOM.z - 0.05)} ? ${sillRow('x', WINDOWS_X)} : N.x < -.5 && P.x > ${f(ROOM.x - 0.05)} && x > ${f(WINDOWS_Z[0] - WIN.step / 2)} ? ${sillRow('x', WINDOWS_Z)} : 0.;
   return m > 0. ? m * leak(x + 3.7, ${f(WIN.y0)} - y, 2.6) : 0.; }
+// One face of a wooden crate: planks of different width and age, nailed to a frame. b is the large noise.
+float plankEdge(float i, float face){ return i + .34 * (hash(vec2(i, face)) - .5); }
+void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
+  vec2 p = f.xy, mid = f.zw * .5, e = min(p, f.zw - p); float px = max(length(fwidth(p)), .0004);
+  bool lid = abs(N.y) > .5; 
+  // rounded, because interpolated values differ a little from pixel to pixel and hash() makes noise of that
+  sd = floor(sd * 1e3 + .5) / 1e3; float face = floor(fract(sd * 7.13 + dot(floor(N + .5), vec3(.137, .291, .473))) * 97.) * .173;
+  int build = int(fract(sd * 5.31) * 3.); // 0: a frame, 1: a frame with a diagonal board, 2: only upright boards
+  float fw = .085 + .03 * hash(vec2(face, 1.)), bend = texture(tNoise, p * .37 + face).r - .5;
+  // how deep inside every board of the frame the point is
+  vec2 di = normalize(f.zw * vec2(hash(vec2(face, 2.)) < .5 ? 1. : -1., 1.)), no = vec2(-di.y, di.x);
+  float post = fw - e.x + .008 * bend, rail = fw - e.y + .006 * bend, brace = .05 - abs(dot(p - mid, no)) + .006 * bend, over = -1.;
+  if (lid) post = rail = brace = -1.; if (build != 1) brace = -1.; if (build == 2) { rail = -1.; post = max(post, .045 - abs(p.x - mid.x) + .006 * bend); if (lid) post = -1.; }
+  // planks behind the frame
+  float pw = .125 + .06 * hash(vec2(face, 3.)), t = p.y / pw + .12 * bend, i = floor(t);
+  if (t < plankEdge(i, face)) i -= 1.; else if (t > plankEdge(i + 1., face)) i += 1.;
+  float lo = plankEdge(i, face), hi = plankEdge(i + 1., face), d = min(t - lo, hi - t) * pw, id = i, hole = 0., level = 0.;
+  vec2 g = p; // along and across the board
+  if (post > 0.) { g = p.yx; id = 40. + floor(p.x / f.z * 2.99); d = min(post, e.x); level = 2.; }
+  else if (rail > 0.) { id = 50. + step(mid.y, p.y); d = min(rail, e.y); level = 1.; }
+  else if (brace > 0.) { g = vec2(dot(p, di), dot(p, no)); id = 60.; d = brace; level = 1.; }
+  else { over = -max(post, max(rail, brace));
+    // now and then a piece of a plank is broken off
+    float br = hash(vec2(i + 7., face)), at = f.z * (.25 + .5 * hash(vec2(i + 9., face))), jag = .05 * (texture(tNoise, vec2(p.y * 3.1, face)).g - .5) + .03 * (texture(tNoise, vec2(p.y * 11., face)).r - .5);
+    if (br < .036 && !lid) hole = smoothstep(-px, px, (br < .018 ? 1. : -1.) * (p.x - at + jag)); }
+  float r1 = hash(vec2(id, face + 1.)), r2 = hash(vec2(id, face + 2.));
+  // the grain bends around knots
+  vec2 cell = vec2(g.x / .42 + r1 * 9., id); float kn = floor(cell.x); vec2 kp = vec2((fract(cell.x) - .2 - .6 * hash(vec2(kn, id + face))) * .42, g.y - (level > 0. ? (post > 0. ? (p.x < mid.x ? fw * .5 : f.z - fw * .5) : rail > 0. ? (p.y < mid.y ? fw * .5 : f.w - fw * .5) : dot(mid, no)) : (lo + hi) * .5 * pw) - .05 * (hash(vec2(kn + 3., id)) - .5));
+  float kd = hash(vec2(kn + 5., id + face)) < .4 ? length(kp * vec2(.55, 1.)) : 1., knot = smoothstep(.013, .008, kd);
+  float ac = g.y + .014 * exp(-kd * 45.) * sign(kp.y) + .006 * (texture(tNoise, vec2(g.x * .5 + r1, r2)).r - .5);
+  float gr = textureGrad(tNoise, vec2(g.x * .3 + r1 * 7., ac * 3.1 + r2 * 5.), vec2(.3 * px, 0.), vec2(0., 3.1 * px)).g;
+  float fi = textureGrad(tNoise, vec2(g.x * .9 + r2 * 7., ac * 13. + r1 * 5.), vec2(.9 * px, 0.), vec2(0., 13. * px)).r;
+  float ring = .5 + .5 * sin(ac * 260. + gr * 16. + r1 * 40.); ring = mix(.5, ring, smoothstep(.02, .006, px));
+  // every board has its own age: fresh ones are warm, old ones are grey
+  float old = clamp(.35 + .75 * r2 + .5 * (b.r - .5), 0., 1.); vec3 grey = vec3(dot(c, vec3(.3, .5, .2))) * vec3(1.02, 1., .95);
+  c = mix(c, grey, old * .75) * (.95 + .55 * r1);
+  c *= .66 + .5 * gr + .32 * (fi - .5) + .12 * (ring - .5); c = mix(c, c * vec3(.4, .33, .27), max(knot, .5 * smoothstep(.03, .012, kd)));
+  float crack = smoothstep(.58, .86, fi * .62 + .38 * gr) * step(.35, r1); c *= 1. - .7 * crack;
+  // worn edges, dirt from the floor, dark water marks
+  float wear = smoothstep(.012, .002, d) * smoothstep(.42, .6, gr * .5 + b.g * .5); c = mix(c, c * 1.5 + .02, wear * .7);
+  float damp = smoothstep(.5, .66, b.r * .6 + b.g * .3 + .1 * gr); c *= mix(vec3(1.), vec3(.5, .46, .42), damp * .75);
+  if (!lid) c *= mix(vec3(.42, .39, .35), vec3(1.), smoothstep(-.02, .34, p.y + .35 * (b.g - .5) + .1 * (gr - .5)));
+  // nails where a plank meets the frame, rust runs down from them
+  if (post > 0.) { vec2 n = vec2(abs(e.x - fw * .5) - .018, p.y - (lo + hi) * .5 * pw); if (abs(p.x - mid.x) < .06) n.x = abs(p.x - mid.x) - .02;
+    float head = smoothstep(.0055, .0035, length(n)), run = smoothstep(.007, .001, abs(n.x + .004 * (gr - .5))) * smoothstep(-.02 - .07 * r2, 0., n.y) * step(n.y, 0.);
+    c = mix(c, c * vec3(.55, .36, .24), run * .8); c = mix(c, vec3(.05, .035, .028), head); }
+  float gw = .001 + .007 * pow(hash(vec2(id, face + 4.)), 3.), gap = level > 0. ? smoothstep(-.001, .003 + px, d) : smoothstep(gw, gw + .003 + px, d);
+  c *= mix(.12, 1., gap); if (over > 0.) c *= mix(.38, 1., smoothstep(0., .045, over)); // shadow of the frame
+  c = mix(c, vec3(.006), hole); spray.a *= gap * (1. - hole);
+  // the height must not jump at the joints: bump() works on 2 x 2 pixels and would draw black dots there
+  float near = smoothstep(.0045, .0012, px), side = over > 0. ? min(d, over) : d;
+  h = smoothstep(0., max(.012, 5. * px), side) * (.0035 + .0012 * near * gr) * (1. - hole); }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
   vec4 a = texture(tNoise, u * .055), b = wild(u * .23 + .3), d = wild(u * 1.3 + 5.); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
@@ -133,12 +185,13 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c *= .8 + .3 * b.g; c = mix(c, vec3(.17,.075,.035) * (.6 + .8 * d.g), ru); c *= .78 + .22 * s; bool roof = abs(N.y) > .5; ro = mix(roof ? .64 : .46, .95, ru); me = (roof ? .15 : .4) * (1. - ru); // the old roof is dull
     if (abs(N.y) < .5 && f.w > 2. && P.x > -20. && e < .09) { c *= .8; h = 0.; }
   } else if (k == 4) {
-    bool big = f.z > .7 && f.w > .7; float pw = big ? .165 : .3; float t = f.y / pw, id = floor(t); float gap = smoothstep(.0, .05, fract(t)) * smoothstep(1., .95, fract(t));
-    float fr = big ? step(e, .1) : 0.; vec2 gu = f.xy; if (fr > .5 && e2.x < e2.y) gu = gu.yx;
-    float gr = texture(tNoise, vec2(gu.x * .25, gu.y * 3.) + id * .37 + sd).g; c *= .55 + .7 * gr + .25 * (hash(vec2(id, sd)) - .5) * (1. - fr);
-    if (fr < .5) { c *= .35 + .65 * gap; if (big) c *= .72 + .28 * smoothstep(.1, .16, e); h = -.02 + .006 * gap; } h += .002 * gr;
-    c *= .7 + .4 * b.r; vec2 n = abs(e2 - .05); c *= 1. - .6 * fr * smoothstep(.012, .006, length(n)) ; ro = .85;
-    c = mix(c, vec3(dot(c, vec3(.33))) , .25);
+    ro = .88; if (f.z > .7 && f.w > .7) crate(N, f, sd, b, c, h);
+    else {
+      sd = floor(sd * 1e3 + .5) / 1e3; float t = f.y / .3, id = floor(t), gap = smoothstep(.0, .05, fract(t)) * smoothstep(1., .95, fract(t));
+      float gr = texture(tNoise, vec2(f.x * .25, f.y * 3.) + id * .37 + sd).g; c *= .55 + .7 * gr + .25 * (hash(vec2(id, sd)) - .5);
+      c *= .35 + .65 * gap; c *= .7 + .4 * b.r; h = -.02 + .006 * gap + .002 * gr;
+      c = mix(c, vec3(dot(c, vec3(.33))), .25 + .5 * hash(vec2(sd, 3.)));
+    }
   } else if (k == 5) {
     float ru = smoothstep(.46, .64, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.6, .9, ru); me = .15 * (1. - ru); // old paint, not chrome
     c *= .85 + .3 * wild(u * 4.7).g; h = .001 * d.g;

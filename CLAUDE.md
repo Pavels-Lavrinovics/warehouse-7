@@ -77,6 +77,7 @@ Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `OFFICE`, `SKYLIG
 All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. They share the uniforms object `U` and the GLSL chunk `COMMON` from `js/render/` (`uniforms.js`, `shaders.js`).
 
 - Static boxes use the lightmap, with procedural surfaces chosen by material kind `K` in `surf()`. A new kind also needs handling in `js/bullets.js` (`HOLLOW`) and `FX.impact`.
+- Values passed to `hash()` in `surf()` must be rounded first (see `crate()`): interpolated attributes differ slightly between pixels, and `hash()` turns that into black dots.
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
 - `graffiti.js` and `papers.js` (old notices and posters) draw texture atlases on a canvas and list the places on the walls (`decals.js`, which throws if one hangs off its wall); the quads reuse the wall shader with `GRAFFITI` defined, so paint gets the same light and wear. `drawings.js` holds the author's own drawings exported from Figma as SVG paths. Use every drawing once: repeats are noticed. `debris.js` scatters litter with its own random sequence; it has no collision and needs no bake.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
