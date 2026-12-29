@@ -7,16 +7,9 @@
 // Fight number i uses seed + i, so a printed seed replays that exact fight as long as
 // the game code is unchanged. Compare balance by win rate over many fights, not by seed.
 // Exit code 1: page error, broken numbers, an enemy inside a wall, or an endless fight.
-import http from 'node:http';
-import path from 'node:path';
-import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { chromium } from 'playwright';
+import { launchGame } from './harness.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@';
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript' };
 const DIFFICULTIES = ['easy', 'norm', 'hard'];
 
 const { values } = parseArgs({
@@ -157,34 +150,10 @@ async function playFight({ seed, difficulty }) {
   return result;
 }
 
-const server = http.createServer(async (req, res) => {
-  const { pathname } = new URL(req.url, 'http://localhost');
-  const file = path.join(ROOT, pathname === '/' ? 'index.html' : pathname);
-  try {
-    const body = await readFile(file);
-    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' });
-    res.end(body);
-  } catch {
-    res.writeHead(404).end();
-  }
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-
-const browser = await chromium.launch({
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
-const errors = [];
+const { errors, openGame, close } = await launchGame();
 let failed = false;
 try {
-  const page = await browser.newPage({ viewport: { width: 640, height: 400 } });
-  page.on('pageerror', (e) => errors.push(e.message));
-  // Three.js comes from node_modules, so the test needs no network
-  await page.route(`${THREE_CDN}**`, (route) => {
-    const file = route.request().url().slice(THREE_CDN.length).replace(/^[^/]+\//, '');
-    return route.fulfill({ path: path.join(ROOT, 'node_modules/three', file), contentType: 'text/javascript' });
-  });
-  await page.goto(`http://127.0.0.1:${server.address().port}/?test`);
-  await page.waitForFunction('window.ready', null, { timeout: 60_000 });
+  const page = await openGame();
 
   for (const difficulty of difficulties) {
     const results = [];
@@ -204,8 +173,7 @@ try {
     if (bad.length) failed = true;
   }
 } finally {
-  await browser.close();
-  server.close();
+  await close();
 }
 for (const message of errors.slice(0, 10)) console.log('page error:', message);
 if (failed || errors.length) process.exitCode = 1;
