@@ -6,6 +6,11 @@
   "description": "Bodycam-style low-poly FPS in the browser",
   "scripts": {
     "start": "python3 -m http.server 8080",
-    "bake": "node bake.mjs"
+    "bake": "node bake.mjs",
+    "test:bot": "node test/bot.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0",
+    "three": "^0.186.1"
   }
 }
