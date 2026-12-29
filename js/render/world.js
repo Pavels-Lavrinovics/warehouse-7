@@ -108,8 +108,8 @@ export function buildWorld(scene) {
         uniforms: { ...U, tGraf: { value: texture } },
         side: THREE.DoubleSide,
         polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -12, // fewer leaves stripes of bare wall; bullet marks need more
       }),
     );
     gmesh.frustumCulled = false;

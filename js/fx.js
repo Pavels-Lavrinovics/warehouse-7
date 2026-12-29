@@ -85,7 +85,7 @@ export class FX {
         uniforms: U,
         polygonOffset: true,
         polygonOffsetFactor: -4,
-        polygonOffsetUnits: -4,
+        polygonOffsetUnits: -32, // in front of graffiti and paper
         vertexShader:
           COMMON +
           `
