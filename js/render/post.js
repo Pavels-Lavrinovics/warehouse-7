@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { IMAGE } from '../config.js';
 import { tNoise } from './uniforms.js';
 
+const f = (x) => x.toFixed(4); // a GLSL float
 const VQ = `varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
 export class Post {
   constructor(r) {
@@ -49,16 +50,17 @@ void main(){
   vec2 ca=(a-.5)*dot(a-.5,a-.5)*.012; c.r=mix(c.r,texture2D(tC,a+ca).r,.8); c.b=mix(c.b,texture2D(tC,a-ca).b,.8);
   // the over-sharpening typical of a cheap camera
   vec3 bl=(texture2D(tC,a+px*vec2(1.3,0.)).rgb+texture2D(tC,a-px*vec2(1.3,0.)).rgb+texture2D(tC,a+px*vec2(0.,1.3)).rgb+texture2D(tC,a-px*vec2(0.,1.3)).rgb)*.25;
-  c=max(c+clamp(e0-bl,-c*.5,c*.5+.05)*.7,0.);
+  c=max(c+clamp(e0-bl,-c*.5,c*.5+.05)*${f(IMAGE.sharpen)},0.);
   vec3 bloom=texture2D(tB,a).rgb; float L=texture2D(tE,vec2(.5)).r; float ex=clamp(.27/exp(L),.16,3.4)*ev;
-  c=mix(c,bloom,${IMAGE.bloom.toFixed(4)}); c*=ex; vec2 q=(vUv-.5)*asp; c*=mix(1.,.36,smoothstep(.25,1.05,dot(q,q)*1.15));
+  vec3 halo=${f(IMAGE.glow)}*max(bloom-.3/ex,0.); // spreads from bright windows, leaves the rest of the picture clear
+  c=mix(c,bloom,${f(IMAGE.bloom)})+halo; c*=ex; vec2 q=(vUv-.5)*asp; c*=mix(1.,.36,smoothstep(.25,1.05,dot(q,q)*1.15));
   c*=1.+flash*smoothstep(.0,.12,abs(fract(vUv.y*.8+time*17.)-.35))*.3;
-  vec3 y=tone(c); vec3 hc=tone(mix(texture2D(tH,a).rgb,bloom,${IMAGE.bloom.toFixed(4)})*ex); const vec3 W=vec3(.299,.587,.114);
+  vec3 y=tone(c); vec3 hc=tone((mix(texture2D(tH,a).rgb,bloom,${f(IMAGE.bloom)})+halo)*ex); const vec3 W=vec3(.299,.587,.114);
   y=max(mix(y,vec3(dot(y,W))+hc-dot(hc,W),.5),0.);           // chroma at a lower resolution, as in compressed video
-  float l=dot(y,W); y=mix(vec3(l),y,.74); y=mix(y*vec3(.93,1.01,1.0),y*vec3(1.02,1.0,.95),smoothstep(.1,.8,l)); y=y*.965+vec3(.010,.013,.013)*${IMAGE.black.toFixed(3)};
+  float l=dot(y,W); y=mix(vec3(l),y,.74); y=mix(y*vec3(.93,1.01,1.0),y*vec3(1.02,1.0,.95),smoothstep(.1,.8,l)); y=y*.965+vec3(.010,.013,.013)*${f(IMAGE.black)};
   y=mix(y,y*y*(3.-2.*y),.5); y=pow(max(y,0.),vec3(1./2.2));
   float gn=texture2D(tNoise,gl_FragCoord.xy/256.+vec2(h1(vec2(time,1.)),h1(vec2(1.,time)))).a-.5; float g2=h1(gl_FragCoord.xy+fract(time)*91.)-.5;
-  y+=(gn*.066+g2*.026)*mix(1.25,.25,smoothstep(.1,.9,l))*clamp(.7+ex*.25,.7,1.7);
+  y+=(gn*.066+g2*.026)*${f(IMAGE.grain)}*mix(1.25,.25,smoothstep(.1,.9,l))*clamp(.7+ex*.25,.7,1.7);
   vec2 bk=floor(gl_FragCoord.xy/8.); y+=(h1(bk+floor(time*8.))-.5)*.012;
   float rr=length(max(abs(q)-asp*.5+.13,0.)); y*=smoothstep(.155,.1,rr);
   y=mix(y,y*vec3(1.1,.45,.4),hurt*smoothstep(.12,.75,dot(q,q))); y*=1.-dead; y+=glitch*(h1(vec2(ln,time))-.5)*.12;

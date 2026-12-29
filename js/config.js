@@ -85,5 +85,8 @@ export const VOLUME = {
 export const IMAGE = {
   fog: 0.003, // haze in the air, per metre
   bloom: 0.04, // glow spreading from bright areas over the whole picture
+  glow: 0.13, // halo around bright windows
   black: 0.1, // how grey the darkest areas are: 0 is pure black
+  sharpen: 0.25, // edge sharpening of a cheap camera
+  grain: 0.6, // sensor noise
 };
