@@ -1,8 +1,16 @@
 // Graffiti: drawn once into a texture atlas, then painted onto the walls by the level shader.
 // Every drawing is used in one place only, so nothing on the map repeats.
-import { DIVIDER, ROOM } from '../level.js';
+import { DIVIDER, OFFICE, ROOM } from '../level.js';
 import { decalTexture, onWall } from './decals.js';
 import { DRAWINGS } from './drawings.js';
+
+// a crooked star in a circle that does not close, sprayed in one go; the same format as in drawings.js
+DRAWINGS.pentagram = [
+  ['#d8201a', 7, 'M318 41C287 16 226 14 187 44C143 78 136 146 169 189C203 234 287 243 333 203C377 164 378 92 341 57C331 47 318 38 301 33'],
+  ['#d8201a', 6, 'M334 62C349 80 358 104 357 131'],
+  ['#d8201a', 8, 'M194 214C214 158 238 92 259 17C276 76 300 146 327 219C278 180 218 134 146 99C214 96 291 97 371 91C311 131 247 172 184 221'],
+  ['#d8201a', 2.5, 'M195 215C196 226 194 234 195 247M327 218C327 224 328 229 327 236M259 226C260 233 259 240 260 251M147 100C147 109 148 116 147 131M291 224L291 231M357 131C358 139 357 143 357 152M233 169L233 181'],
+]; // prettier-ignore
 
 const S = 2048; // atlas size
 
@@ -16,11 +24,9 @@ const W = DIVIDER.x - DIVIDER.hw,
 const GROUPS = [
   {
     at: [0, -1, W, 2.5, 1.45, 4.8],
-    atlas: [0, 0, 1536],
+    atlas: [0, 0, 1024],
     items: [
-      ['style', -1.05, 0.66, 2.5, 0.05],
       ['zone', -0.25, -0.12, 3.7, -0.04],
-      ['reader', 1.25, 0.62, 2.1, -0.08],
       ['short', -1.75, -0.5, 2.1, -0.14],
       ['green', 1.05, -0.38, 2.7, 0.1],
     ],
@@ -36,6 +42,9 @@ const GROUPS = [
   { at: [0, 1, E, 2, 1.45, 4.2], atlas: [0, 768, 1024], items: [['igor', 0, 0, 4.2, 0]] },
   { at: [2, 1, -ROOM.z, 8.3, 1.5, 3.2], atlas: [0, 1280, 768], items: [['cops', 0, 0, 3, 0.05]] },
   { at: [0, -1, ROOM.x, 12.1, 1.3, 2.4], atlas: [768, 1280, 768], items: [['good', 0, 0, 2.1, -0.06]] },
+  { at: [2, 1, -9.98, -12.3, 1.45, 3.4], atlas: [0, 1664, 768], items: [['style', 0, 0, 3.3, 0.05]] }, // container
+  { at: [0, -1, OFFICE.x, -8.3, 1.75, 3.2], atlas: [768, 1664, 768], items: [['reader', 0, 0, 2.9, -0.05]] },
+  { at: [2, 1, -ROOM.z, 12.5, 1.5, 3.6], atlas: [1024, 0, 1024], items: [['pentagram', 0, 0, 3.5, 0.06]] }, // office
 ];
 
 export function graffitiTexture() {

@@ -153,7 +153,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   if (k != 1) c = mix(c, spray.rgb * (.65 + .35 * b.g + .2 * d.g), spray.a);
   ro = mix(ro, .92, spray.a); me *= 1. - spray.a; h = mix(h, .0025 * b.b + .001 * d.g, spray.a); // slightly wavy sheet
 #elif defined(GRAFFITI)
-  if (k != 1) c = mix(c, spray.rgb * (.7 + .5 * b.g), spray.a * smoothstep(.72, .55, d.r * .5 + b.g * .5));
+  if (k != 1) c = mix(c, spray.rgb * (.7 + .5 * b.g), spray.a * mix(.5, 1., smoothstep(.76, .58, d.r * .5 + b.g * .5)));
 #endif
 }`;
 
