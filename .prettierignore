@@ -1,0 +1,8 @@
+# Generated
+js/lightdata.js
+package-lock.json
+test/golden/
+test/golden-actual/
+
+# Prose, wrapped by hand
+*.md
