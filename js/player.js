@@ -172,7 +172,7 @@ export class Player {
       this.stepPh = ph;
       if (v > 0.4) {
         const loud = this.sprinting ? 1 : lerp(0.55, 0.16, this.crouch);
-        audio.play('step', { g: loud * 0.75, wet: 0.25 });
+        audio.play('step', { g: loud * 0.64, wet: 0.25 });
         this.G.noise(this.pos, this.sprinting ? 10 : this.crouch > 0.5 ? 1.5 : 4.5);
       }
     }
