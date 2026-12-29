@@ -76,7 +76,9 @@ async function playScene(name) {
   G.audio.start = () => {};
   G.audio.play = (sound, o = {}) => {
     const { pos, ...rest } = o;
-    const options = Object.keys(rest).sort().map((k) => `${k}=${round(rest[k])}`);
+    const options = Object.keys(rest)
+      .sort()
+      .map((k) => `${k}=${round(rest[k])}`);
     sounds.push([sound, pos ? `at ${list(pos.x, pos.y, pos.z)}` : '', ...options].filter(Boolean).join(' '));
   };
 

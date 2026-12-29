@@ -42,7 +42,11 @@ export async function launchGame() {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     // Three.js comes from node_modules, so the tests need no network
     await page.route(`${THREE_CDN}**`, (route) => {
-      const file = route.request().url().slice(THREE_CDN.length).replace(/^[^/]+\//, '');
+      const file = route
+        .request()
+        .url()
+        .slice(THREE_CDN.length)
+        .replace(/^[^/]+\//, '');
       return route.fulfill({ path: path.join(ROOT, 'node_modules/three', file), contentType: 'text/javascript' });
     });
     if (init) await page.addInitScript(init);
