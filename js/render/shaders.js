@@ -64,6 +64,7 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
 `;
 
 const SURF = /* glsl */ `
+vec4 spray = vec4(0.); // graffiti at this point, set by main()
 const float PAINT = .68; // roughness of the wall paint: .6 is glossy, .75 has no reflections
 // The noise texture without visible tiling: patches of it are shifted and turned at random and blended
 vec4 patchy(vec2 x, vec2 dx, vec2 dy, float i){ float a = i * 2.4, c = cos(a), n = sin(a); mat2 m = mat2(c, n, -n, c);
@@ -111,7 +112,11 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     pla *= mix(vec3(1.), vec3(.66,.60,.48), smoothstep(.5, .72, b.r * .6 + a.b * .4) * .8);
     float lip = smoothstep(.012, .003, fwidth(edge)); // the thickness of the plaster, from afar it would look like an outline
     brick *= 1. - .45 * lip * smoothstep(.73, .70, edge); pla *= 1. + .2 * lip * smoothstep(.67, .685, edge);
-    c = mix(brick, pla, pl); c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
+    c = mix(brick, pla, pl);
+#ifdef GRAFFITI
+    c = mix(c, spray.rgb * (.75 + .4 * m.g), spray.a * mix(.35 + .4 * br, 1. - .85 * chip, pl)); // dirt and streaks go over it
+#endif
+    c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
     float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
     c *= mix(vec3(1.), vec3(.42,.39,.34), top * .85); c = mix(c, c * vec3(.62,.42,.27), sill * .9); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
     h = pl * (.004 + .012 * lip - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g + .0006 * m.g - .0012 * chip * pl; ro = mix(.95, PAINT, pl * step(vp, 1.71) * (1. - chip));
@@ -120,8 +125,8 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
     if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.26,.07,.055), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
   } else if (k == 3) {
-    float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.); if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); }
-    s *= 1. - smoothstep(.7, 2.2, fwidth(w) * 26.); // ribs thinner than a pixel would turn into dots
+    float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.), rib = 26.; if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); rib = 70.; }
+    s *= 1. - smoothstep(.7, 2.2, fwidth(w) * rib); // ribs thinner than a pixel would turn into dots
     h = s * .012; float ru = smoothstep(.5, .72, b.r * .6 + drip * .45 + .1 * (d.a - .5));
     c *= .8 + .3 * b.g; c = mix(c, vec3(.17,.075,.035) * (.6 + .8 * d.g), ru); c *= .78 + .22 * s; bool roof = abs(N.y) > .5; ro = mix(roof ? .64 : .46, .95, ru); me = (roof ? .15 : .4) * (1. - ru); // the old roof is dull
     if (abs(N.y) < .5 && f.w > 2. && P.x > -20. && e < .09) { c *= .8; h = 0.; }
@@ -142,12 +147,22 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   } else if (k == 7) {
     c *= .75 + .3 * b.g; c *= 1. - .35 * smoothstep(.006, .002, abs(f.x - f.z * .5)); c = mix(c, vec3(.42,.36,.25), .5 * step(abs(f.x - f.z * .5), .03) * step(.5, abs(N.y) + step(f.w - .1, f.y))); c *= .8 + .2 * smoothstep(0., .03, e);
   } else { c *= .7 + .5 * b.g; ro = .7; }
+#ifdef GRAFFITI
+  if (k != 1) c = mix(c, spray.rgb * (.7 + .5 * b.g), spray.a * smoothstep(.72, .55, d.r * .5 + b.g * .5));
+#endif
 }`;
 
 export const VS_STATIC = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aLm; attribute vec4 aF; attribute vec2 aK;
+#ifdef GRAFFITI
+attribute vec2 aG; varying vec2 vG;
+#endif
 varying vec3 vP, vN, vC; varying vec2 vL, vK; varying vec4 vF;
-void main(){ vP = position; vN = normal; vC = aCol; vL = aLm; vF = aF; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+void main(){ vP = position; vN = normal; vC = aCol; vL = aLm; vF = aF; vK = aK;
+#ifdef GRAFFITI
+  vG = aG;
+#endif
+  gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 export const FS_STATIC =
   COMMON +
   RANGE +
@@ -155,7 +170,14 @@ export const FS_STATIC =
   SURF +
   /* glsl */ `
 uniform sampler2D tLM; varying vec3 vP, vN, vC; varying vec2 vL, vK; varying vec4 vF;
+#ifdef GRAFFITI
+uniform sampler2D tGraf; varying vec2 vG;
+#endif
 void main(){
+#ifdef GRAFFITI
+  spray = texture2D(tGraf, vG); if (spray.a < .01) discard; // the wall itself is already drawn
+  spray.rgb = pow(spray.rgb / spray.a, vec3(2.2));
+#endif
   vec3 N = normalize(vN), c = vC, V = normalize(cameraPosition - vP); float ro, me, h;
   surf(int(vK.x + .5), vP, N, vF, vK.y, c, ro, me, h);
   vec3 L = vL.x < 0. ? amb(vP + N * .3, N) : texture2D(tLM, vL).rgb;

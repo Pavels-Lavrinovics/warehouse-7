@@ -1,14 +1,14 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "flash": "ebf21c8c40870a59",
-  "burst": "ef0ef6e059cef9a8",
-  "marks": "1ddc7eed904a0b59",
-  "reload": "45d6bcc4d9fcba2d",
-  "aim-semi": "ea8898ac5ac84fda",
-  "empty": "40106d1f6a009a2a",
-  "reload-empty": "ca6e0e1d5c71a004",
-  "end": "50aea2176c25d737"
+  "flash": "ae9aacf79447991f",
+  "burst": "1ecde70f0e5dcd48",
+  "marks": "c67c8622c7bc7b3e",
+  "reload": "59bb3cbb95c03e3c",
+  "aim-semi": "7cb5a7d772acd655",
+  "empty": "f2b23c88c52c968a",
+  "reload-empty": "e240157c3de86a99",
+  "end": "ea316c8cf4ced5d8"
  },
  "states": {
   "flash": {

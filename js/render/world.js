@@ -4,6 +4,8 @@ import { boxes, thin, beams, cyls, panes, faces, AW, AH } from '../level.js';
 import { U } from './uniforms.js';
 import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
+import { graffitiTexture, graffitiQuads } from './graffiti.js';
+import { debris } from './debris.js';
 
 export function buildWorld(scene) {
   const P = [],
@@ -66,6 +68,51 @@ export function buildWorld(scene) {
   m.frustumCulled = false;
   scene.add(m);
 
+  // graffiti: pieces of the walls drawn once more, with the same light and the paint on top
+  const G = { position: [], normal: [], aCol: [], aLm: [], aF: [], aK: [], aG: [] },
+    gx = [];
+  for (const { i, ax, s, corners } of graffitiQuads()) {
+    const b = boxes[i],
+      f = fmap.get(i * 6 + ax * 2 + (s > 0 ? 1 : 0)),
+      u = (ax + 1) % 3,
+      v = (ax + 2) % 3,
+      o = ax === 0 ? 2 : 0,
+      base = G.position.length / 3,
+      n = [0, 0, 0];
+    n[ax] = s;
+    for (const { pos, uv } of corners) {
+      const p = (pos[u] - b.a[u]) / (b.b[u] - b.a[u]),
+        q = (pos[v] - b.a[v]) / (b.b[v] - b.a[v]);
+      G.position.push(...pos);
+      G.normal.push(...n);
+      G.aCol.push(...b.col);
+      G.aLm.push((f.x + 0.5 + p * (f.nu - 1)) / AW, (f.y + 0.5 + q * (f.nv - 1)) / AH);
+      G.aF.push(pos[o] - b.a[o], pos[1] - b.a[1], b.b[o] - b.a[o], b.b[1] - b.a[1]);
+      G.aK.push(b.kind, (i * 0.618) % 1);
+      G.aG.push(...uv);
+    }
+    gx.push(...[0, 1, 2, 0, 2, 3].map((k) => k + base));
+  }
+  const gq = new THREE.BufferGeometry();
+  for (const k in G) gq.setAttribute(k, new THREE.Float32BufferAttribute(G[k], G[k].length / (G.position.length / 3)));
+  gq.setIndex(gx);
+  const gmesh = new THREE.Mesh(
+    gq,
+    new THREE.ShaderMaterial({
+      defines: { GRAFFITI: 1 },
+      vertexShader: VS_STATIC,
+      fragmentShader: FS_STATIC,
+      uniforms: { ...U, tGraf: { value: graffitiTexture() } },
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  gmesh.frustumCulled = false;
+  gmesh.renderOrder = 0.5; // after the walls, before bullet marks
+  scene.add(gmesh);
+
   // beams, barrels, rubble
   const gs = [],
     q = new THREE.Quaternion(),
@@ -102,6 +149,7 @@ export function buildWorld(scene) {
     x.translate(c.x, 0, c.z);
     gs.push(paint(x, hex(c.col), 0.55, 0.3));
   }
+  gs.push(...debris());
   const pm = new THREE.Mesh(merge(gs), worldDyn);
   pm.frustumCulled = false;
   scene.add(pm);

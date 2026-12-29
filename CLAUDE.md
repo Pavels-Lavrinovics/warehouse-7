@@ -50,6 +50,7 @@ G.draw(1 / 60);
 - `js/bullets.js`: `G.bullet` (hits, penetration, impacts for both player and enemies) and `G.sightDist`
 - `js/input.js`: `G.inp`, pointer lock
 - `js/states.js`: `G.begin`, `G.pause`, `G.restart`, `G.finish`, `G.onDeath`, `G.onClear`
+- Explore mode (`G.explore`, set by `G.begin(true, true)`) has no enemies; the HUD shows the position
 - `js/ui.js`: DOM only (HUD, menus, result screen); `js/settings.js`: saved options
 
 Game state is `menu | play | pause | end`, mirrored to `document.body.dataset.s` for CSS.
@@ -77,6 +78,7 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 
 - Static boxes use the lightmap, with procedural surfaces chosen by material kind `K` in `surf()`. A new kind also needs handling in `js/bullets.js` (`HOLLOW`) and `FX.impact`.
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
+- `graffiti.js` draws a texture atlas on a canvas and lists the places on the walls; the quads reuse the wall shader with `GRAFFITI` defined, so paint gets the same light and wear. Use every drawing once: repeats are noticed. `debris.js` scatters litter with its own random sequence; it has no collision and needs no bake.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.
 - Very bright colours go through `pack()` from the `RANGE` chunk before `gl_FragColor`, otherwise antialiasing leaves stairs on window edges. `Post` restores the brightness with `unpack()` for bloom and motion blur, so a bright effect written without `pack()` glows too much.
