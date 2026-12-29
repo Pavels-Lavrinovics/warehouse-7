@@ -54,7 +54,8 @@ void main(){
   float ex=expo(tE)*ev;
   // the edge of the lens splits light into a spectrum; fast turns blur it away
   vec2 ca=(a-.5)*dot(a-.5,a-.5)*${f(IMAGE.prism)}; float edge=smoothstep(1.,4.,length(ca/px));
-  float soft=${f(IMAGE.blur)}*smoothstep(.35,.95,length((a-.5)*asp)); // out of focus, as a share of the picture height
+  float rim=length((u-.5)*asp)/(length(asp)*.5); // 0 in the centre, 1 in the corners
+  float soft=${f(IMAGE.blur)}*smoothstep(.35,.95,length((a-.5)*asp))*(1.+1.5*smoothstep(.75,1.,rim)); // out of focus, as a share of the picture height
   if(length(ca/px)>.3){ vec3 sp=vec3(0.), sw=vec3(0.), lim=vec3(mix(14.,2.5/ex,edge)); // the limit keeps the colours of very bright windows
     for(int i=0;i<12;i++){ float t=(float(i)+j+.5)/12.; vec3 k=clamp(1.5-abs(4.*t-vec3(3.,2.,1.)),0.,1.); float an=(float(i)+j)*2.4; vec2 o=vec2(cos(an),sin(an))*sqrt(fract(float(i)*.618+.3))*soft/asp;
       sp+=k*min(texture2D(tC,a+ca*(t*2.-1.)+o).rgb,lim); sw+=k; }
@@ -65,8 +66,10 @@ void main(){
   vec3 bloom=texture2D(tB,a).rgb; 
   vec3 halo=${f(IMAGE.glow)}*max(bloom-.3/ex,0.); // spreads from bright windows, leaves the rest of the picture clear
   c=mix(c,bloom,${f(IMAGE.bloom)})+halo; c*=ex; vec2 q=(vUv-.5)*asp; c*=mix(1.,.36,smoothstep(.25,1.05,dot(q,q)*1.15));
+  // the round lens housing covers only the corners; it is out of focus and red light bends furthest past its edge
+  vec3 hole=1.-smoothstep(vec3(0.),vec3(1.),(rim-1.+${f(IMAGE.corner)}*vec3(.75,.93,1.1))/${f(IMAGE.corner * 0.75 + 1e-4)}); hole*=hole; c*=hole;
   c*=1.+flash*smoothstep(.0,.12,abs(fract(vUv.y*.8+time*17.)-.35))*.3;
-  vec3 y=tone(c); vec3 hc=tone((mix(texture2D(tH,a).rgb,bloom,${f(IMAGE.bloom)})+halo)*ex); const vec3 W=vec3(.299,.587,.114);
+  vec3 y=tone(c); vec3 hc=tone((mix(texture2D(tH,a).rgb,bloom,${f(IMAGE.bloom)})+halo)*ex*hole); const vec3 W=vec3(.299,.587,.114);
   y=max(mix(y,vec3(dot(y,W))+hc-dot(hc,W),.5*(1.-edge*still)),0.);           // chroma at a lower resolution, as in compressed video
   float l=dot(y,W); y=mix(vec3(l),y,${f(IMAGE.color)}); y*=mix(vec3(1.),vec3(.86,.99,1.14),${f(IMAGE.cool)}*(1.-smoothstep(.45,.95,l)));
   // deeper shadows, but not in dark rooms, where the player still has to see. The exposure is at its limit
@@ -78,7 +81,6 @@ void main(){
   float gn=texture2D(tNoise,gl_FragCoord.xy/256.+vec2(h1(vec2(time,1.)),h1(vec2(1.,time)))).a-.5; float g2=h1(gl_FragCoord.xy+fract(time)*91.)-.5;
   y+=(gn*.066+g2*.026)*${f(IMAGE.grain)}*mix(1.25,.25,smoothstep(.1,.9,l))*clamp(.7+ex*.25,.7,1.7);
   vec2 bk=floor(gl_FragCoord.xy/8.); y+=(h1(bk+floor(time*8.))-.5)*.012;
-  float rr=length(max(abs(q)-asp*.5+.13,0.)); y*=smoothstep(.155,.1,rr);
   y=mix(y,y*vec3(1.1,.45,.4),hurt*smoothstep(.12,.75,dot(q,q))); y*=1.-dead; y+=glitch*(h1(vec2(ln,time))-.5)*.12;
   gl_FragColor=vec4(y,1.); }`,
       {
