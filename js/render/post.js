@@ -50,8 +50,10 @@ void main(){
   float L=texture2D(tE,vec2(.5)).r; float ex=clamp(.27/exp(L),.16,3.4)*ev;
   // the edge of the lens splits light into a spectrum; fast turns blur it away
   vec2 ca=(a-.5)*dot(a-.5,a-.5)*${f(IMAGE.prism)}; float edge=smoothstep(1.,4.,length(ca/px)), still=1.-smoothstep(4.,16.,length(v/px));
+  float soft=${f(IMAGE.blur)}*smoothstep(.35,.95,length((a-.5)*asp)); // out of focus, as a share of the picture height
   if(length(ca/px)>.3){ vec3 sp=vec3(0.), sw=vec3(0.), lim=vec3(mix(14.,2.5/ex,edge)); // the limit keeps the colours of very bright windows
-    for(int i=0;i<9;i++){ float t=(float(i)+j+.5)/9.; vec3 k=clamp(1.5-abs(4.*t-vec3(3.,2.,1.)),0.,1.); sp+=k*min(texture2D(tC,a+ca*(t*2.-1.)).rgb,lim); sw+=k; }
+    for(int i=0;i<12;i++){ float t=(float(i)+j+.5)/12.; vec3 k=clamp(1.5-abs(4.*t-vec3(3.,2.,1.)),0.,1.); float an=(float(i)+j)*2.4; vec2 o=vec2(cos(an),sin(an))*sqrt(fract(float(i)*.618+.3))*soft/asp;
+      sp+=k*min(texture2D(tC,a+ca*(t*2.-1.)+o).rgb,lim); sw+=k; }
     c=mix(c,sp/sw,still); }
   // the over-sharpening typical of a cheap camera
   vec3 bl=(texture2D(tC,a+px*vec2(1.3,0.)).rgb+texture2D(tC,a-px*vec2(1.3,0.)).rgb+texture2D(tC,a+px*vec2(0.,1.3)).rgb+texture2D(tC,a-px*vec2(0.,1.3)).rgb)*.25;

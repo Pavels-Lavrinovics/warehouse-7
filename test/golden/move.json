@@ -1,9 +1,9 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "walk": "cb4dcf77f8097813",
-  "sprint": "4dfc09a7b40dea47",
-  "crouch-lean": "99cfdb263bc5da47"
+  "walk": "382146a02656b168",
+  "sprint": "c5d9cc169226daca",
+  "crouch-lean": "b2b65bd3a6750cdc"
  },
  "states": {
   "walk": {

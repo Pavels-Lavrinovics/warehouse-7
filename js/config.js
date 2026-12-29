@@ -88,6 +88,7 @@ export const IMAGE = {
   glow: 0.13, // halo around bright windows
   black: 0.1, // how grey the darkest areas are: 0 is pure black
   prism: 0.08, // colour fringes towards the edges
+  blur: 0.006, // loss of focus towards the sides
   sharpen: 0.25, // edge sharpening of a cheap camera
   grain: 0.6, // sensor noise
 };
