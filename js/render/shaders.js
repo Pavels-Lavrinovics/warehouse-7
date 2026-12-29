@@ -100,15 +100,12 @@ void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
   // planks behind the frame
   float pw = .125 + .06 * hash(vec2(face, 3.)), t = p.y / pw + .12 * bend, i = floor(t);
   if (t < plankEdge(i, face)) i -= 1.; else if (t > plankEdge(i + 1., face)) i += 1.;
-  float lo = plankEdge(i, face), hi = plankEdge(i + 1., face), d = min(t - lo, hi - t) * pw, id = i, hole = 0., level = 0.;
+  float lo = plankEdge(i, face), hi = plankEdge(i + 1., face), d = min(t - lo, hi - t) * pw, id = i, level = 0.;
   vec2 g = p; // along and across the board
   if (post > 0.) { g = p.yx; id = 40. + floor(p.x / f.z * 2.99); d = min(post, e.x); level = 2.; }
   else if (rail > 0.) { id = 50. + step(mid.y, p.y); d = min(rail, e.y); level = 1.; }
   else if (brace > 0.) { g = vec2(dot(p, di), dot(p, no)); id = 60.; d = brace; level = 1.; }
-  else { over = -max(post, max(rail, brace));
-    // now and then a piece of a plank is broken off
-    float br = hash(vec2(i + 7., face)), at = f.z * (.25 + .5 * hash(vec2(i + 9., face))), jag = .05 * (texture(tNoise, vec2(p.y * 3.1, face)).g - .5) + .03 * (texture(tNoise, vec2(p.y * 11., face)).r - .5);
-    if (br < .036 && !lid) hole = smoothstep(-px, px, (br < .018 ? 1. : -1.) * (p.x - at + jag)); }
+  else over = -max(post, max(rail, brace));
   float r1 = hash(vec2(id, face + 1.)), r2 = hash(vec2(id, face + 2.));
   // the grain bends around knots
   vec2 cell = vec2(g.x / .42 + r1 * 9., id); float kn = floor(cell.x); vec2 kp = vec2((fract(cell.x) - .2 - .6 * hash(vec2(kn, id + face))) * .42, g.y - (level > 0. ? (post > 0. ? (p.x < mid.x ? fw * .5 : f.z - fw * .5) : rail > 0. ? (p.y < mid.y ? fw * .5 : f.w - fw * .5) : dot(mid, no)) : (lo + hi) * .5 * pw) - .05 * (hash(vec2(kn + 3., id)) - .5));
@@ -121,7 +118,7 @@ void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
   float old = clamp(.35 + .75 * r2 + .5 * (b.r - .5), 0., 1.); vec3 grey = vec3(dot(c, vec3(.3, .5, .2))) * vec3(1.02, 1., .95);
   c = mix(c, grey, old * .75) * (.95 + .55 * r1);
   c *= .66 + .5 * gr + .32 * (fi - .5) + .12 * (ring - .5); c = mix(c, c * vec3(.4, .33, .27), max(knot, .5 * smoothstep(.03, .012, kd)));
-  float crack = smoothstep(.58, .86, fi * .62 + .38 * gr) * step(.35, r1); c *= 1. - .7 * crack;
+  float crack = smoothstep(.58, .86, fi * .62 + .38 * gr) * step(.35, r1); c *= 1. - .5 * crack;
   // worn edges, dirt from the floor, dark water marks
   float wear = smoothstep(.012, .002, d) * smoothstep(.42, .6, gr * .5 + b.g * .5); c = mix(c, c * 1.5 + .02, wear * .7);
   float damp = smoothstep(.5, .66, b.r * .6 + b.g * .3 + .1 * gr); c *= mix(vec3(1.), vec3(.5, .46, .42), damp * .75);
@@ -130,12 +127,13 @@ void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
   if (post > 0.) { vec2 n = vec2(abs(e.x - fw * .5) - .018, p.y - (lo + hi) * .5 * pw); if (abs(p.x - mid.x) < .06) n.x = abs(p.x - mid.x) - .02;
     float head = smoothstep(.0055, .0035, length(n)), run = smoothstep(.007, .001, abs(n.x + .004 * (gr - .5))) * smoothstep(-.02 - .07 * r2, 0., n.y) * step(n.y, 0.);
     c = mix(c, c * vec3(.55, .36, .24), run * .8); c = mix(c, vec3(.05, .035, .028), head); }
-  float gw = .001 + .007 * pow(hash(vec2(id, face + 4.)), 3.), gap = level > 0. ? smoothstep(-.001, .003 + px, d) : smoothstep(gw, gw + .003 + px, d);
-  c *= mix(.12, 1., gap); if (over > 0.) c *= mix(.38, 1., smoothstep(0., .045, over)); // shadow of the frame
-  c = mix(c, vec3(.006), hole); spray.a *= gap * (1. - hole);
+  // boards lie close together: a thin line, and from afar it fades instead of staying one pixel of black
+  float gw = .0008 + .0012 * hash(vec2(id, face + 4.)), gap = 1. - (1. - smoothstep(gw, gw + .0015 + px, d)) * min(1., 2.2 * gw / px + .25);
+  c *= mix(.3, 1., gap); if (over > 0.) c *= mix(.62, 1., smoothstep(0., .03, over)); // shadow of the frame
+  spray.a *= .4 + .6 * gap;
   // the height must not jump at the joints: bump() works on 2 x 2 pixels and would draw black dots there
   float near = smoothstep(.0045, .0012, px), side = over > 0. ? min(d, over) : d;
-  h = smoothstep(0., max(.012, 5. * px), side) * (.0035 + .0012 * near * gr) * (1. - hole); }
+  h = smoothstep(0., max(.012, 5. * px), side) * (.0018 + .0012 * near * gr); }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
   vec4 a = texture(tNoise, u * .055), b = wild(u * .23 + .3), d = wild(u * 1.3 + 5.); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
