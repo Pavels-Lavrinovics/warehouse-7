@@ -1,5 +1,6 @@
 // The enemy squad: spawning, meshes, hits, and the update of every enemy
 import * as THREE from 'three';
+import { ENEMY, GUN } from '../config.js';
 import { dynMat } from '../render/materials.js';
 import { ENEMY_SPAWNS } from '../level.js';
 import { V, clamp, rand } from '../util.js';
@@ -64,7 +65,7 @@ export class Squad {
   reset() {
     const s = ENEMY_SPAWNS.map((p) => [Math.random(), p])
       .sort((a, b) => a[0] - b[0])
-      .slice(0, 7)
+      .slice(0, ENEMY.count)
       .map((p) => p[1]);
     this.list = s.map((p, i) => this.make(p, i));
     this.down = 0;
@@ -99,8 +100,8 @@ export class Squad {
       home: [cx(c), cz(c)],
       yaw: rand(6.28),
       vel: V(),
-      hp: 100,
-      dmg: 36,
+      hp: ENEMY.hp,
+      dmg: ENEMY.damage,
       alive: true,
       st: 'idle',
       det: 0,
@@ -117,13 +118,13 @@ export class Squad {
       react: 0,
       burst: 0,
       cd: 0,
-      mag: 30,
+      mag: ENEMY.magazine,
       rel: 0,
       tgt: 0,
       sup: 0,
       flinch: V(),
       think: rand(0.5),
-      role: Math.random() < 0.4 ? 'hunt' : 'hold',
+      role: Math.random() < ENEMY.hunters ? 'hunt' : 'hold',
       plan: null,
       planT: 0,
       j: Array.from({ length: 15 }, () => V()),
@@ -199,10 +200,10 @@ export class Squad {
     fx.blood(p, d);
     audio.play('flesh', { pos: p, g: 1.1, wet: 0.2 });
     if (e.alive) {
-      e.hp -= { head: 260, body: 56, limb: 30 }[part] * k;
+      e.hp -= GUN.damage[part] * k;
       e.flinch.addScaledVector(d, 0.16);
       e.sup = 1.2;
-      e.react = Math.max(e.react, rand(0.25, 0.5));
+      e.react = Math.max(e.react, rand(...ENEMY.react.hit));
       e.burst = 0;
       if (e.hp <= 0) this.kill(e, d);
       else {
@@ -228,7 +229,7 @@ export class Squad {
     o.flat = true;
     o.snd = 'magDrop';
     for (const q of this.list)
-      if (q.alive && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 9)
+      if (q.alive && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < ENEMY.deathRange)
         alertEnemy(q, this.G.player.eye, rand(0.3, 1));
     if (this.down === this.list.length && this.G.player.alive) this.G.onClear();
   }

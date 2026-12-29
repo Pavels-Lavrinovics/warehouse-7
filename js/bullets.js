@@ -1,9 +1,10 @@
 // Bullet flight for the player and the enemies: hits, near misses, penetration
+import { ENEMY, PENETRATION, VOLUME } from './config.js';
 import { boxes, ray, hit, K } from './level.js';
 import { V } from './util.js';
 
 // share of damage left after passing through
-const HOLLOW = { [K.WOOD]: 0.55, [K.CARD]: 0.8, [K.PLASTER]: 0.6 };
+const HOLLOW = { [K.WOOD]: PENETRATION.wood, [K.CARD]: PENETRATION.card, [K.PLASTER]: PENETRATION.plaster };
 
 export function setupBullets(G) {
   // distance to whatever the sight is on
@@ -45,13 +46,13 @@ export function setupBullets(G) {
           top = c.y + 0.16;
         if ((tt > 0 && tt < t && k === 0) || (tt > 0 && tt < t)) {
           if (p.alive && dx < 0.24 && m.y < top && m.y > p.pos.y) {
-            p.damage(who.dmg * G.dif.dmg * dmg * (m.y > c.y - 0.1 ? 1.7 : 1), who);
+            p.damage(who.dmg * G.dif.dmg * dmg * (m.y > c.y - 0.1 ? ENEMY.headshot : 1), who);
             end = m;
             break;
           }
           if (m.distanceTo(c) < 1.6 && !who.whizzed) {
             who.whizzed = 1;
-            G.audio.play('whiz', { pos: m, g: 1.5, wet: 0.2 });
+            G.audio.play('whiz', { pos: m, g: VOLUME.whiz, wet: 0.2 });
             p.shake(0.7);
           }
         }

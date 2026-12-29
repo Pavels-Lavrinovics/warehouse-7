@@ -50,11 +50,13 @@ G.draw(1 / 60);
 - `js/bullets.js`: `G.bullet` (hits, penetration, impacts for both player and enemies) and `G.sightDist`
 - `js/input.js`: `G.inp`, pointer lock
 - `js/states.js`: `G.begin`, `G.pause`, `G.restart`, `G.finish`, `G.onDeath`, `G.onClear`
-- `js/ui.js`: DOM only (HUD, menus, result screen); `js/settings.js`: saved options and difficulty multipliers
+- `js/ui.js`: DOM only (HUD, menus, result screen); `js/settings.js`: saved options
 
 Game state is `menu | play | pause | end`, mirrored to `document.body.dataset.s` for CSS.
 
 Update order in `G.step` matters: player (camera, eye) → gun (placed relative to the eye) → squad → fx → audio → post uniforms.
+
+Balance and volume numbers (damage, speeds, recoil, enemy behaviour, difficulty, sound levels) live in `js/config.js`. Put new tunable numbers there; animation and pose details stay next to their code.
 
 ### Level and baked light
 
@@ -73,7 +75,7 @@ Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `OFFICE`, `SKYLIG
 
 All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. They share the uniforms object `U` and the GLSL chunk `COMMON` from `js/render/` (`uniforms.js`, `shaders.js`).
 
-- Static boxes use the lightmap, with procedural surfaces chosen by material kind `K` in `surf()`. A new kind also needs handling in `G.bullet` (`HOLLOW`) and `FX.impact`.
+- Static boxes use the lightmap, with procedural surfaces chosen by material kind `K` in `surf()`. A new kind also needs handling in `js/bullets.js` (`HOLLOW`) and `FX.impact`.
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.

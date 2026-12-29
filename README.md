@@ -49,6 +49,7 @@ If you change the level in `js/level.js`, bake the light again with `npm run bak
 | File | Contents |
 | --- | --- |
 | `js/main.js` | Start-up, image size, game loop |
+| `js/config.js` | Balance and volume settings |
 | `js/level.js` | Warehouse geometry, spawn points, ray casting |
 | `js/render/` | Baked light, shaders, materials, world, post-processing |
 | `js/gun/` | M4 model and mechanics |

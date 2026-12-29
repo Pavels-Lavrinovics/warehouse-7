@@ -1,4 +1,5 @@
 // Senses, decisions, movement and shooting of one enemy
+import { ENEMY, VOLUME } from '../config.js';
 import { collide } from '../player.js';
 import { V, clamp, lerp, damp, rand, wrap } from '../util.js';
 import { grid, cell, cx, cz, covers, clear, findPath } from './nav.js';
@@ -23,7 +24,7 @@ export function spot(squad, e, react) {
   const p = squad.G.player;
   if (e.st !== 'combat') {
     e.st = 'combat';
-    e.react = (react ?? rand(0.65, 1.15)) * squad.G.dif.react;
+    e.react = (react ?? rand(...ENEMY.react.spot)) * squad.G.dif.react;
     e.first = 2;
     e.tgt = 0;
     e.plan = null;
@@ -32,7 +33,7 @@ export function spot(squad, e, react) {
   e.last = p.eye.clone();
   squad.known = e.last;
   for (const q of squad.list)
-    if (q !== e && q.alive && q.st !== 'combat' && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < 13)
+    if (q !== e && q.alive && q.st !== 'combat' && Math.hypot(q.pos.x - e.pos.x, q.pos.z - e.pos.z) < ENEMY.callRange)
       alertEnemy(q, p.eye, rand(1, 3));
 }
 
@@ -47,14 +48,14 @@ export function sense(squad, e, dt) {
   if (!p.alive) return;
   const a = eye(e),
     d = a.distanceTo(p.eye);
-  if (d > 34) return;
+  if (d > ENEMY.sight.range) return;
   const ang = Math.abs(wrap(Math.atan2(-(p.eye.x - a.x), -(p.eye.z - a.z)) - e.yaw));
-  if (ang > (e.st === 'combat' ? 1.7 : e.st === 'alert' ? 1.25 : 1) && d > 1.8) return;
+  if (ang > ENEMY.sight.angle[e.st] && d > 1.8) return;
   if (!clear(a, p.eye) && !clear(a, V(p.pos.x, p.eye.y - 0.45, p.pos.z))) return;
   e.see = true;
   if (e.st !== 'combat') {
     e.det +=
-      ((dt * 2.7) / (1 + d * 0.17)) *
+      ((dt * ENEMY.detection) / (1 + d * 0.17)) *
       (p.crouch > 0.5 ? 0.55 : 1) *
       (e.st === 'alert' ? 1.7 : 1) *
       (squad.G.gun.torch ? 1.6 : 1) *
@@ -125,7 +126,7 @@ export function brain(squad, e, dt) {
         const x = e.home[0] + rand(-5, 5),
           z = e.home[1] + rand(-5, 5);
         if (grid[cell(x, z)]) {
-          go(e, x, z, 1.15);
+          go(e, x, z, ENEMY.speed.patrol);
           if (e.path && e.path.length < 5) break;
         }
       }
@@ -142,7 +143,7 @@ export function brain(squad, e, dt) {
     else if (arrived) {
       const d = Math.hypot(e.last.x - e.pos.x, e.last.z - e.pos.z);
       if (e.role === 'hunt' && d > 3 && !e.near) {
-        go(e, e.last.x, e.last.z, 1.7);
+        go(e, e.last.x, e.last.z, ENEMY.speed.search);
         e.near = true;
       } else {
         look += Math.sin(squad.G.time * 0.9 + e.id) * 0.8;
@@ -168,13 +169,13 @@ export function brain(squad, e, dt) {
     const P = e.plan;
     if (e.rel > 0) {
       want = 1;
-      if ((e.rel -= dt) <= 0) e.mag = 30;
+      if ((e.rel -= dt) <= 0) e.mag = ENEMY.magazine;
     }
     if (!P) {
       const c = cover(squad, e);
       e.plan = c ? { ...c, s: 'run' } : { s: 'stand' };
       e.planT = c ? 5 : rand(1.2, 2.5);
-      if (c) go(e, c.x, c.z, 3.7);
+      if (c) go(e, c.x, c.z, ENEMY.speed.run);
     } else if (P.s === 'run') {
       if (arrived || e.planT < 0) {
         P.s = 'hide';
@@ -187,8 +188,8 @@ export function brain(squad, e, dt) {
         P.s = 'peek';
         e.planT = rand(1.8, 3.6);
         e.tgt = 0;
-        e.react = rand(0.3, 0.6) * squad.G.dif.react;
-        if (!P.pk.up) go(e, P.pk.x, P.pk.z, 1.7);
+        e.react = rand(...ENEMY.react.peek) * squad.G.dif.react;
+        if (!P.pk.up) go(e, P.pk.x, P.pk.z, ENEMY.speed.peek);
       }
     } else if (P.s === 'peek') {
       if (e.sup > 0.9 || e.planT < 0) {
@@ -196,12 +197,12 @@ export function brain(squad, e, dt) {
         if (e.seeT > 5) {
           e.plan = e.role === 'hunt' || Math.random() < 0.4 ? { s: 'push' } : { ...P, s: 'hide' };
           e.planT = 8;
-          if (e.plan.s === 'push') go(e, e.last.x, e.last.z, 2.1);
+          if (e.plan.s === 'push') go(e, e.last.x, e.last.z, ENEMY.speed.push);
         } else if (P.n > 2 && Math.random() < 0.6) e.plan = null;
         else {
           P.s = 'hide';
           e.planT = rand(0.7, 2.2);
-          if (!P.pk.up) go(e, P.x, P.z, 2.4);
+          if (!P.pk.up) go(e, P.x, P.z, ENEMY.speed.hide);
         }
       }
     } else if (P.s === 'push') {
@@ -224,11 +225,11 @@ export function brain(squad, e, dt) {
     const hiding = P && P.s === 'hide';
     e.cd -= dt;
     const face = Math.abs(wrap(look - e.yaw));
-    e.tgt = e.see ? Math.min(1, e.tgt + dt * 0.42) : Math.max(0, e.tgt - dt);
+    e.tgt = e.see ? Math.min(1, e.tgt + dt * ENEMY.spread.settleRate) : Math.max(0, e.tgt - dt);
     if (e.burst > 0 && e.cd <= 0) {
       fire(squad, e);
       e.burst--;
-      e.cd = e.burst ? 0.1 : rand(0.55, 1.25) + (e.sup > 0.3 ? 0.4 : 0);
+      e.cd = e.burst ? ENEMY.shotInterval : rand(...ENEMY.burstPause) + (e.sup > 0.3 ? 0.4 : 0);
     } else if (
       !e.burst &&
       e.cd <= 0 &&
@@ -238,13 +239,13 @@ export function brain(squad, e, dt) {
       face < 0.2 &&
       e.up > 0.85 &&
       (e.see || (e.seeT < 1.3 && Math.random() < dt * 2)) &&
-      squad.list.filter((q) => q.alive && q !== e && q.burst > 0).length < 2
+      squad.list.filter((q) => q.alive && q !== e && q.burst > 0).length < ENEMY.maxShooters
     ) {
       const d = e.pos.distanceTo(p.pos);
       e.burst = d > 16 ? 1 + ((Math.random() * 2) | 0) : 2 + ((Math.random() * 4) | 0);
     }
     if (e.mag <= 0 && e.rel <= 0) {
-      e.rel = 2.8;
+      e.rel = ENEMY.reload;
       e.burst = 0;
       squad.G.audio.play('magOut', { pos: e.pos, g: 0.8 });
       squad.G.audio.play('magIn', { pos: e.pos, g: 0.9, delay: 1.7 });
@@ -310,12 +311,14 @@ export function brain(squad, e, dt) {
   const s = Math.floor(e.ph / Math.PI);
   if (s !== e.stepS) {
     e.stepS = s;
-    if (v > 0.4) squad.G.audio.play('step', { pos: e.pos, g: 0.5 + v * 0.22, wet: 0.5, occl: !clear(eye(e), p.eye) });
+    if (v > 0.4)
+      squad.G.audio.play('step', { pos: e.pos, g: VOLUME.enemyStep + v * 0.22, wet: 0.5, occl: !clear(eye(e), p.eye) });
   }
 }
 
 function fire(squad, e) {
-  const { player: p, fx, audio } = squad.G;
+  const { player: p, fx, audio } = squad.G,
+    { spread } = ENEMY;
   e.mag--;
   e.rec = 1;
   const mz = V(0, 0.035, -0.66).applyQuaternion(e.gq).add(e.gp),
@@ -325,9 +328,12 @@ function fire(squad, e) {
     D = d.length();
   d.divideScalar(D);
   const sg =
-      (lerp(0.058, 0.016, e.tgt) + e.vel.length() * 0.008 + (e.first-- > 0 && D > 5 ? 0.05 : 0)) * squad.G.dif.aim +
-      p.vel.length() * 0.0032 +
-      e.sup * 0.02 +
+      (lerp(spread.start, spread.settled, e.tgt) +
+        e.vel.length() * spread.moving +
+        (e.first-- > 0 && D > 5 ? spread.firstShots : 0)) *
+        squad.G.dif.aim +
+      p.vel.length() * spread.target +
+      e.sup * spread.suppressed +
       (D > 18 ? 0.004 : 0),
     r = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.15 * sg;
   d.x += r();
@@ -338,7 +344,7 @@ function fire(squad, e) {
   const oc = !clear(mz, p.eye);
   squad.G.bullet(mz.clone().addScaledVector(d, 0.02), d, e, true);
   fx.flash(mz, e.gq, false);
-  audio.play('ak', { pos: mz, g: 1.5, wet: 0.9, occl: oc });
+  audio.play('ak', { pos: mz, g: VOLUME.enemyShot, wet: 0.9, occl: oc });
   fx.smoke(mz, d.clone().multiplyScalar(2), { a: 0.2, grow: 0.6 });
   const o = fx.bit(
     fx.shells,

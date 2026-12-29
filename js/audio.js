@@ -1,4 +1,5 @@
 // All sound is synthesised at start-up, there are no audio files
+import { VOLUME } from './config.js';
 import { SKYLIGHTS } from './level.js';
 
 const N = () => Math.random() * 2 - 1;
@@ -244,7 +245,7 @@ export class Sound {
     w.loop = true;
     w.loopEnd = 5.7;
     const wg = c.createGain();
-    wg.gain.value = 0.35;
+    wg.gain.value = VOLUME.wind;
     w.connect(wg);
     wg.connect(this.bus);
     w.start();

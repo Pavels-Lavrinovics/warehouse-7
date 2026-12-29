@@ -5,7 +5,8 @@ import { buildWorld } from './render/world.js';
 import { Post } from './render/post.js';
 import { PLAYER_START } from './level.js';
 import { clamp } from './util.js';
-import { opt, DIF } from './settings.js';
+import { DIFFICULTY } from './config.js';
+import { opt } from './settings.js';
 import { Sound } from './audio.js';
 import { FX } from './fx.js';
 import { Gun } from './gun/gun.js';
@@ -45,7 +46,7 @@ const G = {
   god: false,
   opt,
   get dif() {
-    return DIF[opt.dif] || DIF.norm;
+    return DIFFICULTY[opt.dif] || DIFFICULTY.norm;
   },
 };
 window.G = G;

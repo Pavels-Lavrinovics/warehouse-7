@@ -1,5 +1,6 @@
 // M4A1 mechanics: firing, recoil, reload, poses
 import * as THREE from 'three';
+import { GUN, VOLUME } from '../config.js';
 import { U } from '../render/uniforms.js';
 import { V, Spring, clamp, lerp, smooth, damp, rand } from '../util.js';
 import { buildM4 } from './model.js';
@@ -49,9 +50,7 @@ const TL = {
     rel: 1.88,
   },
 };
-export const RPM = 800,
-  CAP = 30,
-  MUZZLE = V(0, 0, -0.58),
+const MUZZLE = V(0, 0, -0.58),
   SIGHT = V(0, 0.0755, -0.088);
 
 export class Gun {
@@ -73,9 +72,9 @@ export class Gun {
   }
   reset() {
     Object.assign(this, {
-      ammo: CAP,
+      ammo: GUN.magazine,
       chamber: true,
-      mags: 5,
+      mags: GUN.mags,
       auto: true,
       ads: 0,
       cd: 0,
@@ -105,7 +104,7 @@ export class Gun {
     return V(0, 0, -1).applyQuaternion(this.q);
   }
   reload() {
-    if (this.rl || this.mags <= 0 || this.ammo >= CAP) return;
+    if (this.rl || this.mags <= 0 || this.ammo >= GUN.magazine) return;
     const e = !this.chamber;
     this.rl = { t: 0, d: e ? TL.empty : TL.tac, e, f: {} };
     this.G.audio.play('cloth', { g: 0.5 });
@@ -118,7 +117,7 @@ export class Gun {
   }
   shoot() {
     const { fx, audio, player } = this.G;
-    this.cd = Math.max(this.cd, -0.02) + 60 / RPM;
+    this.cd = Math.max(this.cd, -0.02) + 60 / GUN.rpm;
     this.since = 0;
     this.coverOpen = 1;
     this.hud = 1.2;
@@ -133,26 +132,27 @@ export class Gun {
       d = this.G.sightDist(s, f),
       t = d < 2.5 ? f.clone() : s.addScaledVector(f, d).sub(mz).normalize();
     this.G.shotsFired++;
-    this.G.noise(player.pos, 24);
-    t.x += rand(-1, 1) * 0.0009;
-    t.y += rand(-1, 1) * 0.0009;
-    t.z += rand(-1, 1) * 0.0009;
+    this.G.noise(player.pos, GUN.noise);
+    t.x += rand(-1, 1) * GUN.spread;
+    t.y += rand(-1, 1) * GUN.spread;
+    t.z += rand(-1, 1) * GUN.spread;
     this.G.bullet(mz, t.normalize(), 'player', this.burst % 4 === 0);
     // recoil
-    const a = this.ads,
+    const { recoil } = GUN,
+      a = this.ads,
       c = player.crouch,
-      k = lerp(1.25, 1, a) * lerp(1, 0.8, c),
-      up = Math.min(1.35, 0.8 + this.burst * 0.1);
+      k = lerp(recoil.hip, 1, a) * lerp(1, recoil.crouch, c),
+      up = Math.min(recoil.burst.max, recoil.burst.from + this.burst * recoil.burst.perShot);
     this.sp.z.v += 2.1 * k;
     this.sp.p.v += rand(0.85, 1.15) * 0.62 * k * up;
     this.sp.y.v += rand(-1, 1) * 0.42 * k;
     this.sp.r.v += rand(-1, 0.6) * 1.5 * k;
     this.sp.up.v += 0.16 * k;
-    player.aimPitch += rand(0.0042, 0.0068) * k * up;
-    player.aimYaw += rand(-0.0042, 0.0034) * k;
+    player.aimPitch += rand(...recoil.up) * k * up;
+    player.aimYaw += rand(...recoil.side) * k;
     player.shake(0.55);
     // sound, flash, smoke, casing
-    audio.play('shot', { g: 1.1, wet: 0.8 });
+    audio.play('shot', { g: VOLUME.shot, wet: 0.8 });
     fx.flash(mz, this.q, true);
     this.kick = 1;
     for (let i = 0; i < 3; i++)
@@ -244,7 +244,7 @@ export class Gun {
         this.sp.up.v += 0.35;
         this.sp.p.v += 0.25;
         this.mags--;
-        this.ammo = CAP;
+        this.ammo = GUN.magazine;
         f.done = 1;
       });
       once('rel', D.rel, () => {

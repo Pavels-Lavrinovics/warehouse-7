@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PLAYER, VOLUME } from './config.js';
 import { boxes, ray, hit, PLAYER_START } from './level.js';
 import { V, Spring, clamp, damp, lerp, wrap, rand } from './util.js';
 
@@ -55,7 +56,7 @@ export class Player {
   }
   reset() {
     Object.assign(this, {
-      hp: 100,
+      hp: PLAYER.hp,
       alive: true,
       aimYaw: PLAYER_START.yaw,
       aimPitch: 0,
@@ -128,10 +129,13 @@ export class Player {
     mx /= l;
     mz /= l;
     this.sprinting = al && inp.sprint && mz < -0.5 && !inp.crouch && !inp.ads && !this.G.gun.busy && this.tired < 1;
-    this.tired = clamp(this.tired + (this.sprinting ? dt / 9 : -dt / 5), 0, 1.02);
+    this.tired = clamp(this.tired + (this.sprinting ? dt / PLAYER.sprintTime : -dt / PLAYER.restTime), 0, 1.02);
+    const { speed, noise, regen } = PLAYER;
     const sp =
-        (this.sprinting ? 5 : lerp(lerp(2.9, 1.5, this.crouch), lerp(1.7, 1, this.crouch), ads)) *
-        (this.hp < 50 ? 0.88 : 1),
+        (this.sprinting
+          ? speed.sprint
+          : lerp(lerp(speed.walk, speed.crouch, this.crouch), lerp(speed.aim, speed.aimCrouch, this.crouch), ads)) *
+        (this.hp < PLAYER.weakBelow ? PLAYER.weakSpeed : 1),
       s = Math.sin(this.aimYaw),
       c = Math.cos(this.aimYaw),
       tx = (mx * c + mz * s) * sp,
@@ -148,7 +152,7 @@ export class Player {
       this.vy = 0;
       this.pos.y = damp(this.pos.y, f, 16, dt);
       if (inp.jump && al && this.crouch < 0.4) {
-        this.vy = 3.3;
+        this.vy = PLAYER.jump;
         this.pos.y = f + 0.03;
         audio.play('cloth', { g: 0.4 });
       }
@@ -171,9 +175,9 @@ export class Player {
     if (ph !== this.stepPh) {
       this.stepPh = ph;
       if (v > 0.4) {
-        const loud = this.sprinting ? 1 : lerp(0.55, 0.16, this.crouch);
-        audio.play('step', { g: loud * 0.45, wet: 0.25 });
-        this.G.noise(this.pos, this.sprinting ? 10 : this.crouch > 0.5 ? 1.5 : 4.5);
+        const loud = this.sprinting ? VOLUME.stepSprint : lerp(VOLUME.stepWalk, VOLUME.stepCrouch, this.crouch);
+        audio.play('step', { g: loud * VOLUME.step, wet: 0.25 });
+        this.G.noise(this.pos, this.sprinting ? noise.sprint : this.crouch > 0.5 ? noise.crouch : noise.walk);
       }
     }
     // the camera trails the aim, like a torso following the hands
@@ -251,8 +255,9 @@ export class Player {
     this.wallNear = ray(this.eye.x, this.eye.y - 0.08, this.eye.z, d.x, d.y, d.z, 1)
       ? clamp((0.88 - hit.t) / 0.4, 0, 1)
       : 0;
-    if (al && this.hp < 100 && this.lastHit > 6) this.hp = Math.min(60 > this.hp ? 60 : this.hp, this.hp + dt * 6);
-    this.hurt = Math.max(al ? (this.hp < 50 ? 0.4 : 0) : 0.6, this.hurt - dt * 0.5);
+    if (al && this.hp < PLAYER.hp && this.lastHit > regen.delay)
+      this.hp = Math.min(Math.max(regen.upTo, this.hp), this.hp + dt * regen.rate);
+    this.hurt = Math.max(al ? (this.hp < PLAYER.weakBelow ? 0.4 : 0) : 0.6, this.hurt - dt * 0.5);
     this.glitch = Math.max(al ? 0 : 0.25, this.glitch - dt * 2.2);
   }
 }

@@ -1,5 +1,6 @@
 // Particles, shell casings, debris, bullet marks, flashes
 import * as THREE from 'three';
+import { VOLUME } from './config.js';
 import { U } from './render/uniforms.js';
 import { COMMON } from './render/shaders.js';
 import { dynMat, paint } from './render/materials.js';
@@ -385,7 +386,7 @@ export class FX {
         metal ? 0.06 : wood ? 0.085 : brick ? rand(0.2, 0.32) : rand(0.16, 0.25),
         metal ? 2 : wood ? 1 : 0,
       );
-    if (!exit) this.audio.play(metal ? 'metal' : wood ? 'wood' : 'concrete', { pos: p, g: 0.75, wet: 0.5 });
+    if (!exit) this.audio.play(metal ? 'metal' : wood ? 'wood' : 'concrete', { pos: p, g: VOLUME.impact, wet: 0.5 });
   }
   blood(p, dir) {
     for (let i = 0; i < 7; i++)
