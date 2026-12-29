@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Warehouse 7 is a bodycam-style browser FPS built on Three.js. It is plain ES modules with no build step and no asset files: models, textures and sounds are all generated in code. The hosted version is deployed by GitHub Pages from `main`, so every push to `main` goes live.
 
+**Start with [docs/status.md](docs/status.md)**: the goal, what the author has decided, what is done and what is next.
+
 **Refactoring must not change gameplay, picture or sound.** Prove it with `npm run test:golden`.
 
 ## Commands
@@ -19,6 +21,9 @@ npm run test:golden                              # nothing changed? about 10 s
 npm run test:golden -- --scene gun               # a single scene
 npm run test:bot -- --fights 50                  # crashes and win rate; 300 fights by default
 npm run test:bot -- --difficulty hard            # run the three difficulties in parallel to save time
+npm run shots -- --view floor,hall               # pictures before and after, last commit against the working tree
+npm run gpu                                      # what each part of a frame costs on the real graphics card
+npm run gpu -- --ref HEAD                        # is the frame slower than in the last commit?
 ```
 
 The game has no runtime npm dependencies, and there is no linter. Prettier does not touch the GLSL inside template strings. Formatting commits are listed in `.git-blame-ignore-revs`. Three.js comes from a CDN, with its version pinned in the import map in `index.html`.
@@ -29,6 +34,8 @@ The game has no runtime npm dependencies, and there is no linter. Prettier does 
 - Run it with `--update` only when a change is meant to alter the game, and say so in the commit. Never update the reference to make a refactoring pass.
 - Reference PNGs are git-ignored; only their hashes are committed. To get difference images on a fresh clone, or a valid reference on another machine, run `--update` on the commit before the change.
 - `test/bot.mjs` plays whole fights. It fails on errors, `NaN`, enemies in walls and endless fights; the win rate is only printed. Reference for 300 fights: easy 76.7%, norm 44.3%, hard 20.0%.
+- `test/shots.mjs` and `test/gpu.mjs` are tools, not tests: they never fail. Both take places from `test/views.mjs` and can compare with any commit (`--ref`). Run `gpu` with nothing else running, otherwise the numbers are useless. The parts it lists are the `name`s of the objects in the scene.
+- A change of the picture is done when: Prettier is clean; `test:golden -- --update` was run and only hashes of pictures changed in `test/golden/*.json` (state, sounds and buffers did not); the bots have no crashes; `npm run gpu -- --ref HEAD` is within the budget in `docs/status.md`.
 - Both tests reach into `window.G` and its subsystems, so renaming those fields means updating the tests.
 
 ### Driving the game from a browser console
@@ -85,6 +92,21 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - Very bright colours go through `pack()` from the `RANGE` chunk before `gl_FragColor`, otherwise antialiasing leaves stairs on window edges. `Post` restores the brightness with `unpack()` for bloom and motion blur, so a bright effect written without `pack()` glows too much.
 - `COMMON` is also used in vertex shaders, so it must not contain derivatives (`dFdx`, `dFdy`). Fragment-only helpers go into a separate chunk such as `BUMP`.
 - `Post` does bloom, auto exposure, tone mapping and gamma itself, in the `fin` shader.
+
+#### Adding a drawing
+
+1. In Figma: a frame of 512 x 256 or 1024 x 512, vector strokes, text outlined. Export it as SVG.
+2. `node tools/svg2drawing.mjs name file.svg` prints an entry for `DRAWINGS` in `js/render/drawings.js`.
+3. Add it to a group in `GROUPS` in `js/render/graffiti.js`, or make a new group: a place on a wall (`onWall` in `decals.js`) and a free rectangle of the 2048 x 2048 atlas. Find a place in explore mode, where the HUD shows x, z and yaw. The game does not start if the rectangle hangs off its wall.
+
+#### Changing a surface
+
+`surf(k, ...)` in `shaders.js` returns the colour, the roughness and the height `h` of a point. Large objects have their own functions: `crate()` for wooden crates, `ground()` for the floor.
+
+- Use `wild()` instead of plain `tNoise` for anything that covers a large area, otherwise the texture repeats visibly.
+- `h` must be continuous: the bump comes from its derivatives, and a jump becomes a bright or dark line.
+- Fade fine detail out with distance (`px`, the size of a pixel on the surface), otherwise it flickers.
+- Skip expensive parts where they are not visible, as `ground()` does with cracks.
 
 ### Conventions
 

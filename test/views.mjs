@@ -1,0 +1,30 @@
+// Places to look at, shared by shots.mjs and gpu.mjs: [x, z, yaw, pitch]
+export const VIEWS = {
+  hall: [-17.6, 12.2, -1.22, 0], // the whole west hall
+  east: [-1, 7, -1.57, 0],
+  forklift: [10, 8, -1, -0.35],
+  doorway: [1, 7.3, 1.4, -0.4], // floor with tyre marks between the halls
+  floor: [-9.5, 3, -1.57, -0.9], // straight down at the concrete
+  crates: [2.2, 7.4, -2.3, -0.1],
+  careful: [-8.2, 9.6, -2.4, -0.1],
+  racks: [3.5, -4, 0.1, 0],
+  container: [-17, -9, -0.6, -0.3],
+  wall: [-10, 4, -1.57, 0.1],
+  graffiti: [-9.5, 2.5, -1.57, 0],
+  papers: [12.6, -4, 0, 0],
+  office: [12, -6.5, -1.2, 0],
+  pentagram: [12.6, -7.4, 0, -0.45],
+  windows: [8, 8, 3.14, 0.15],
+  roof: [-12, 6, -0.6, 0.75],
+};
+
+// Runs in the page: put the player there and let the camera settle
+export const goTo = ([x, z, yaw, pitch]) => {
+  const { G } = window;
+  G.player.pos.set(x, 0, z);
+  G.player.vel.set(0, 0, 0);
+  Object.assign(G.player, { aimYaw: yaw, camYaw: yaw, aimPitch: pitch, camPitch: pitch });
+  for (let i = 0; i < 20; i++) G.step(1 / 60);
+  G.draw(5);
+  G.draw(5);
+};

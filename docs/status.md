@@ -1,0 +1,59 @@
+# Status and decisions
+
+Read this first when continuing the work. `CLAUDE.md` explains how the code works; this file says what the game should become, what is decided and what is next. Update it at the end of every stage.
+
+## Goal
+
+A picture as close as possible to the game *Bodycam*: realistic, grey and cold, dirty, never cartoonish. It has to run in a browser at 60 frames per second on a laptop such as a MacBook with an M2.
+
+## How the work goes
+
+- One small stage at a time. After each one the author walks around in the game (`Explore the map` in the menu) and judges it before the next stage starts.
+- Show pictures before and after (`npm run shots`). A test cannot tell whether something looks good.
+- Work happens on a branch. Every push to `main` goes live, so it needs the author's explicit approval.
+
+## Decided by the author
+
+- **No visible repetition.** Even spacing and repeating patterns are noticed at once: streaks, spots, tags and litter have to look random. Every drawing and notice is used in one place.
+- **Graffiti: only the author's own**, drawn in Figma. No generated tags, nothing in English. Tags sit in groups and partly cover each other. The pentagram is on the office floor.
+- **Languages.** Marks and papers of the warehouse itself are in Latvian; private notices and posters are in Russian; the interface is in English.
+- **Crates** have whole boards only, with thin soft gaps. No broken boards, no thick black lines.
+- **Concrete is made in code.** A photo texture was tried on the floor and looked worse, like a carpet of even grain.
+- **Wall paint** is slightly matte, not mirror-like.
+- **The wind** sound stays as it is.
+- The dust floating in the air is liked; keep it.
+
+## Done
+
+1. Picture: haze removed, halo around windows, less grain, colour fringes and soft focus towards the edges, dark lens corners, colder and greyer colours, deeper shadows.
+2. Surfaces: irregular water streaks, no repeating noise, no torn reflections, close-up detail on walls and shelves.
+3. Graffiti, old notices, litter on the floor, explore mode.
+4. Texture rework: wooden crates, concrete floor.
+
+## Next
+
+1. Texture rework, one kind of object at a time: cardboard boxes, barrels, forklift. They are still almost flat colour.
+2. Weapon and hands.
+3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
+4. New features, first a hostage.
+
+Ideas that were offered but not decided: an "Ultra" quality with 1440 lines.
+
+## Performance budget
+
+Keep a frame under 10 ms at 1080 lines on an M2, out of 16.7 ms for 60 frames per second. Check every new texture or effect with `npm run gpu`.
+
+Measured on 2026-12-30, MacBook with an M2, 1920 x 1080, quality "high":
+
+| Part of the frame | ms |
+| --- | --- |
+| Whole frame | 5.8 |
+| Scene, almost all of it the surfaces of walls, floor and crates | 1.6 |
+| Antialiasing (4 samples) | 1.4 |
+| Lens, colours, motion blur, grain (one final pass) | 1.2 |
+| Bloom | 0.1-0.2 |
+| The rest, not measured separately (clearing and copying between passes) | about 1.4 |
+
+Graffiti, papers, litter, dust, weapon and enemies are each below 0.2 ms. The game logic takes 0.1-0.4 ms of the processor, up to 2.3 ms in the worst step. The numbers grow when other programs use the graphics card, so compare two versions in one run instead of comparing with this table.
+
+The number of pixels matters most, then the noise lookups in `surf()`. More objects are cheap: the scene has 130 thousand triangles in 49 draw calls. The download is 0.8 MB compressed, of which `lightdata.js` is 0.7 MB.

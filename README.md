@@ -4,8 +4,8 @@ A tactical first-person shooter in the browser with a body-camera look. Clear an
 
 **Play:** https://pavels-lavrinovics.github.io/warehouse-7/
 
-![Firing the M4](docs/shot1.jpg)
-![An enemy taking aim](docs/shot2.jpg)
+![Firing the M4 in the west hall](docs/shot1.jpg)
+![An enemy taking aim by the forklift](docs/shot2.jpg)
 
 ## Controls
 
@@ -19,14 +19,16 @@ A tactical first-person shooter in the browser with a body-camera look. Clear an
 | T | Flashlight |
 | Esc | Pause |
 
+**Explore the map** in the menu starts the same warehouse without enemies.
+
 A mouse is recommended.
 
 ## How it works
 
-There are no model, texture or sound files. Everything is generated in code.
+There are no model, texture or sound files. Everything is generated in code, including the wear on the walls and the old notices. The graffiti are the author's own vector drawings.
 
 - **Light:** diffuse light with several bounces is baked offline by `bake.mjs` into a lightmap and a grid of volume probes, stored in `js/lightdata.js`.
-- **Image:** lens distortion, auto exposure, bloom, motion blur, sharpening, grain and signal glitches run as post-processing.
+- **Image:** lens distortion, colour fringes, auto exposure, bloom, motion blur, sharpening, grain and signal glitches run as post-processing.
 - **Weapon:** 800 rounds per minute, a moving bolt, ejected casings, separate reloads for an empty and a partly full magazine, and a sight whose reticle shows where the bullet goes.
 - **Bullets:** they pass through thin boards, cardboard and partitions.
 - **Enemies:** A* navigation, sight and hearing, cover selection, suppression, and a ragdoll fall.
@@ -59,4 +61,6 @@ If you change the level in `js/level.js`, bake the light again with `npm run bak
 | `js/fx.js` | Particles, casings, bullet marks |
 | `js/audio.js` | Sound synthesis |
 | `js/input.js`, `js/states.js`, `js/ui.js`, `js/settings.js` | Controls, game states, menus and HUD, saved settings |
-| `test/` | Golden test and bot, see `CLAUDE.md` |
+| `test/` | Golden test, bot, and tools for screenshots and frame times, see `CLAUDE.md` |
+| `tools/` | Converts drawings from Figma |
+| `docs/status.md` | Goal, decisions, what is done and what is next |
