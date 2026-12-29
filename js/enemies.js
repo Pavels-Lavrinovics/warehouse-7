@@ -1,6 +1,6 @@
 // Enemies: bone-driven bodies, navigation, behaviour, ragdoll physics
 import * as THREE from 'three';
-import { dynMat, paint, merge } from './render.js';
+import { dynMat, paint, merge } from './render/materials.js';
 import { boxes, ray, hit, ROOM } from './level.js';
 import { collide } from './player.js';
 import { V, clamp, lerp, damp, rand, smooth, wrap } from './util.js';

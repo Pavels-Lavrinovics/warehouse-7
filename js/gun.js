@@ -1,6 +1,7 @@
 // M4A1: model built in code, firing and reload mechanics
 import * as THREE from 'three';
-import { U, dynMat, paint, merge } from './render.js';
+import { U } from './render/uniforms.js';
+import { dynMat, paint, merge } from './render/materials.js';
 import { V, Spring, clamp, lerp, smooth, damp, rand } from './util.js';
 
 const BLK = 0x1b1c1e,

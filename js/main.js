@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { buildWorld, Post, U } from './render.js';
+import { U } from './render/uniforms.js';
+import { buildWorld } from './render/world.js';
+import { Post } from './render/post.js';
 import { boxes, ray, hit, K } from './level.js';
 import { V, clamp } from './util.js';
 import { Sound } from './audio.js';

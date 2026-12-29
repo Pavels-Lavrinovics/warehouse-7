@@ -1,6 +1,8 @@
 // Particles, shell casings, debris, bullet marks, flashes
 import * as THREE from 'three';
-import { U, COMMON_GLSL, dynMat, paint, merge } from './render.js';
+import { U } from './render/uniforms.js';
+import { COMMON } from './render/shaders.js';
+import { dynMat, paint } from './render/materials.js';
 import { K, boxes, ray, hit } from './level.js';
 import { V, rand } from './util.js';
 
@@ -50,7 +52,7 @@ export class FX {
         ...BL,
         uniforms: U,
         vertexShader:
-          COMMON_GLSL.replace(/vec3 bump[\s\S]*?\n.*\n.*}\n/, '') +
+          COMMON +
           `
       attribute vec4 iP, iC, iV; varying vec2 vU; varying vec4 vC; varying float vR, vS;
       void main(){ vec4 c=viewMatrix*vec4(iP.xyz,1.); vec2 q=position.xy; vU=q*2.; vS=iV.w; vR=iV.z;
@@ -82,7 +84,7 @@ export class FX {
         polygonOffsetFactor: -4,
         polygonOffsetUnits: -4,
         vertexShader:
-          COMMON_GLSL.replace(/vec3 bump[\s\S]*?\n.*\n.*}\n/, '') +
+          COMMON +
           `
       attribute vec4 iP, iN; attribute vec2 iK; varying vec2 vU; varying float vK, vR; varying vec3 vL;
       void main(){ vec3 n=iN.xyz, t=abs(n.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.), b=normalize(cross(n,t)); t=cross(b,n); float s=sin(iN.w),k=cos(iN.w); vec2 q=mat2(k,s,-s,k)*position.xy; vU=position.xy*2.; vK=iK.x; vR=iK.y; vec3 p=iP.xyz+n*.004+(b*q.x+t*q.y)*iP.w; vL=amb(p+n*.2,n)+dyn(p,n); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
