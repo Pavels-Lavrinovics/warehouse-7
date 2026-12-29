@@ -116,7 +116,7 @@ function noSmoking(g, w) {
   g.restore();
 }
 
-// What is printed: [height / width, paper colour, drawing]
+// What is printed; papers of the warehouse itself are in Latvian, private ones in Russian: [height / width, paper colour, drawing]
 const SHEETS = {
   garage: [1.4, '#b7b09c', (g, w, h) => {
     line(g, w, 'ПРОДАМ', 0.15, 0.2);
@@ -152,15 +152,15 @@ const SHEETS = {
     rows(g, w, ['на дому, с гарантией', 'выезд в день звонка'], 0.46, 0.12, 0.08, SANS, INK, 'normal');
   }],
   water: [1.4, '#b8b4a8', (g, w) => {
-    line(g, w, 'ОБЪЯВЛЕНИЕ', 0.16, 0.14, TYPE);
-    rows(g, w, ['14 марта с 9 до 17 ч.', 'в связи с ремонтом', 'теплотрассы не будет', 'горячей и холодной', 'воды.', '', 'Просьба запастись', 'водой заранее.'], 0.36, 0.1, 0.07, TYPE, INK, 'bold');
-    line(g, w, 'Администрация', 1.25, 0.07, TYPE, INK, 'bold', 0.94, 'right');
+    line(g, w, 'PAZIŅOJUMS', 0.16, 0.14, TYPE);
+    rows(g, w, ['14. martā no 9 līdz 17', 'siltumtrases remonta', 'dēļ nebūs karstā', 'un aukstā ūdens.', '', 'Lūdzam sagādāt', 'ūdeni iepriekš.'], 0.36, 0.1, 0.07, TYPE, INK, 'bold');
+    line(g, w, 'Administrācija', 1.25, 0.07, TYPE, INK, 'bold', 0.94, 'right');
   }],
   order: [1.4, '#b1ac9c', (g, w) => {
-    line(g, w, 'ПРИКАЗ № 47', 0.14, 0.12, SERIF);
-    line(g, w, 'по складу № 7', 0.26, 0.075, SERIF, INK, 'normal');
+    line(g, w, 'RĪKOJUMS Nr. 47', 0.14, 0.12, SERIF);
+    line(g, w, 'noliktava Nr. 7', 0.26, 0.075, SERIF, INK, 'normal');
     for (let i = 0; i < 11; i++) bar(g, w, 0.09, 0.4 + i * 0.066, i % 4 === 3 ? 0.4 : R(0.74, 0.82), 0.016, FADED);
-    line(g, w, 'Начальник склада', 1.22, 0.06, SERIF, INK, 'normal', 0.09, 'left');
+    line(g, w, 'Noliktavas vadītājs', 1.22, 0.06, SERIF, INK, 'normal', 0.09, 'left');
     g.strokeStyle = BLUE;
     g.lineWidth = 1.5;
     g.stroke(new Path2D(`M${0.62 * w} ${1.24 * w}q${0.05 * w} ${-0.14 * w} ${0.07 * w} 0t${0.07 * w} ${-0.03 * w}t${0.13 * w} ${-0.02 * w}`));
@@ -172,7 +172,7 @@ const SHEETS = {
     g.globalAlpha = 1;
   }],
   shifts: [0.72, '#b6b3a6', (g, w) => {
-    line(g, w, 'ГРАФИК СМЕН', 0.08, 0.075, SANS);
+    line(g, w, 'MAIŅU GRAFIKS', 0.08, 0.075, SANS);
     for (let i = 0; i < 9; i++) bar(g, w, 0.05, 0.16 + i * 0.06, 0.9, 0.004);
     for (let i = 0; i < 14; i++) bar(g, w, i ? 0.24 + i * 0.05 : 0.05, 0.16, 0.004, 0.48);
     for (let i = 0; i < 8; i++) {
@@ -182,13 +182,13 @@ const SHEETS = {
   }],
   smoke: [1.4, '#bdb8aa', (g, w) => {
     noSmoking(g, w);
-    line(g, w, 'НЕ КУРИТЬ', 1.05, 0.18, HEAVY, RED, 'normal');
-    line(g, w, 'штраф', 1.24, 0.09);
+    line(g, w, 'NESMĒĶĒT', 1.05, 0.18, HEAVY, RED, 'normal');
+    line(g, w, 'naudas sods', 1.24, 0.09);
   }],
   load: [1.4, '#b8a988', (g, w) => {
     hook(g, w);
     bar(g, w, 0, 1.2, 1, 0.2, RED);
-    line(g, w, 'НЕ СТОЙ ПОД ГРУЗОМ!', 1.3, 0.1, SANS, '#c6bda6');
+    line(g, w, 'NESTĀVĒT ZEM KRAVAS!', 1.3, 0.1, SANS, '#c6bda6');
   }],
   disco: [1.4, '#6b5a72', (g, w) => {
     line(g, w, 'ДИСКОТЕКА', 0.2, 0.2, HEAVY, '#c9bd9a', 'normal');
