@@ -6,7 +6,7 @@ import { boxes, ray, hit, K } from './level.js';
 import { V, clamp } from './util.js';
 import { Sound } from './audio.js';
 import { FX } from './fx.js';
-import { Gun, CAP } from './gun.js';
+import { Gun } from './gun/gun.js';
 import { Player } from './player.js';
 import { Squad } from './enemies/squad.js';
 
