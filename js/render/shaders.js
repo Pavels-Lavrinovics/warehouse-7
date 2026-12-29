@@ -3,9 +3,12 @@ import { IMAGE } from '../config.js';
 import { PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
 
 const f = (x) => x.toFixed(2); // a GLSL float
-// 1 inside the windows of a wall, u runs along it
+// 1 between the sides of the windows of a wall, u runs along it
+const sillRow = (u, centers) =>
+  `box1(mod(${u} - (${f(centers[0] - WIN.step / 2)}), ${f(WIN.step)}) - ${f(WIN.step / 2)}, ${f(WIN.hw)}, w)`;
+// the same, only at the height of the windows
 const windowRow = (u, centers) =>
-  `box1(mod(${u} - (${f(centers[0] - WIN.step / 2)}), ${f(WIN.step)}) - ${f(WIN.step / 2)}, ${f(WIN.hw)}, w) * box1(q.y - ${f((WIN.y0 + WIN.y1) / 2)}, ${f((WIN.y1 - WIN.y0) / 2)}, w)`;
+  `${sillRow(u, centers)} * box1(q.y - ${f((WIN.y0 + WIN.y1) / 2)}, ${f((WIN.y1 - WIN.y0) / 2)}, w)`;
 
 // Antialiasing averages samples before tone mapping, so one sample of a very bright window would turn
 // the whole pixel white and edges would look like stairs. pack() squeezes the brightness that
@@ -61,10 +64,19 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
 `;
 
 const SURF = /* glsl */ `
+// Dirty water running down a wall: x along the wall, d metres below the edge it comes from.
+// Every streak has its own length and gets narrower towards its end.
+float leak(float x, float d, float reach){
+  float len = texture(tNoise, vec2(x * .31, .71)).r; len = reach * (.12 + 2. * len * len);
+  float n = texture(tNoise, vec2(x * .55, .13 + d * .01)).g, t = .3 + .3 * d / len;
+  return smoothstep(t, t + .3, n) * smoothstep(0., .04, d) * smoothstep(1.2, .1, d / len); }
+// the same from the window sills of the outer walls
+float sillLeak(vec3 P, vec3 N, float x, float y){
+  float w = .04, m = abs(N.z) > .5 && abs(P.z) > ${f(ROOM.z - 0.05)} ? ${sillRow('x', WINDOWS_X)} : N.x < -.5 && P.x > ${f(ROOM.x - 0.05)} && x > ${f(WINDOWS_Z[0] - WIN.step / 2)} ? ${sillRow('x', WINDOWS_Z)} : 0.;
+  return m > 0. ? m * leak(x + 3.7, ${f(WIN.y0)} - y, 2.6) : 0.; }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
   vec4 a = texture(tNoise, u * .055), b = texture(tNoise, u * .23 + .3), d = texture(tNoise, u * 1.3); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
-  float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g;
   ro = .9; me = 0.; h = 0.;
   if (k == 0) {
     c *= .62 + .55 * a.r + .28 * (d.a - .5) + .25 * (b.g - .5);
@@ -81,13 +93,18 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     vec3 pla = mix(vec3(.45,.44,.40), vec3(.20,.29,.25), smoothstep(1.72, 1.70, v)) * (.75 + .35 * b.g + .12 * (d.a - .5));
     pla = mix(pla, vec3(.36,.35,.32), smoothstep(.62, .66, edge) * .8);
     pla *= 1. - .1 * smoothstep(.012, .004, abs(v - 1.71));
-    c = mix(brick, pla, pl); c *= .55 + .6 * smoothstep(.15, .75, drip); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
-    h = pl * .016 + (1. - pl) * br * .008 + .0015 * d.g; ro = mix(.95, .6, pl * step(v, 1.7));
+    float ck = smoothstep(.9, .97, b.b) * smoothstep(.42, .55, a.g); pla *= 1. - .6 * ck;
+    pla *= mix(vec3(1.), vec3(.66,.60,.48), smoothstep(.5, .72, b.r * .6 + a.b * .4) * .8);
+    c = mix(brick, pla, pl); c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
+    float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
+    c *= mix(vec3(1.), vec3(.42,.39,.34), top * .85); c = mix(c, c * vec3(.62,.42,.27), sill * .9); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
+    h = pl * (.016 - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g; ro = mix(.95, .6, pl * step(v, 1.7));
   } else if (k == 2) {
-    c *= .6 + .45 * b.r + .3 * d.g; c *= .6 + .5 * smoothstep(.2, .7, drip); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
+    c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
+    if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
     if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.33,.05,.035), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
   } else if (k == 3) {
-    float w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.); if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); }
+    float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.); if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); }
     h = s * .012; float ru = smoothstep(.5, .72, b.r * .6 + drip * .45 + .1 * (d.a - .5));
     c *= .8 + .3 * b.g; c = mix(c, vec3(.17,.075,.035) * (.6 + .8 * d.g), ru); c *= .78 + .22 * s; ro = mix(.42, .95, ru); me = .4 * (1. - ru);
     if (abs(N.y) < .5 && f.w > 2. && P.x > -20. && e < .09) { c *= .8; h = 0.; }
@@ -101,7 +118,9 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   } else if (k == 5) {
     float ru = smoothstep(.52, .62, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.45, .9, ru); me = .5 * (1. - ru); h = .001 * d.g;
   } else if (k == 6) {
-    c *= .65 + .4 * a.g + .15 * b.r; c *= .6 + .5 * smoothstep(.15, .7, drip); float pe = smoothstep(.7, .72, b.r * .8 + d.g * .2); c = mix(c, vec3(.36,.33,.29), pe); c = mix(c, c * vec3(.62,.70,.62), smoothstep(1.32, 1.30, v)); h = -.003 * pe;
+    c *= .65 + .4 * a.g + .15 * b.r; c *= .8 + .28 * smoothstep(.2, .75, b.g);
+    if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
+    float pe = smoothstep(.7, .72, b.r * .8 + d.g * .2); c = mix(c, vec3(.36,.33,.29), pe); c = mix(c, c * vec3(.62,.70,.62), smoothstep(1.32, 1.30, v)); h = -.003 * pe;
   } else if (k == 7) {
     c *= .75 + .3 * b.g; c *= 1. - .35 * smoothstep(.006, .002, abs(f.x - f.z * .5)); c = mix(c, vec3(.42,.36,.25), .5 * step(abs(f.x - f.z * .5), .03) * step(.5, abs(N.y) + step(f.w - .1, f.y))); c *= .8 + .2 * smoothstep(0., .03, e);
   } else { c *= .7 + .5 * b.g; ro = .7; }
