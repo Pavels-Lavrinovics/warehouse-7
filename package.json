@@ -1,0 +1,11 @@
+{
+  "name": "warehouse-7",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bodycam-style low-poly FPS in the browser",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "bake": "node bake.mjs"
+  }
+}

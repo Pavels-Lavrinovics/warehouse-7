@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Warehouse 7</title>
+<meta name="claude:search" content="A tactical first-person shooter in the browser: clear an abandoned warehouse with an M4. Low-poly geometry, baked overcast light and a body-camera look. AI enemies, reloads, recoil, shell casings. FPS game, bodycam style.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--ink:#e6eae6;--dim:#a3aca6;--red:#d8432f;--bg:#0c0e0d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;height:100vh;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block}
+body[data-s=play],body[data-s=play] *{cursor:none}
+.osd{position:fixed;font:600 14px/1.45 ui-monospace,Menlo,Consolas,monospace;color:#eef2ee;text-shadow:0 0 3px #000a,1px 1px 0 #0008;pointer-events:none;font-variant-numeric:tabular-nums}
+#tr{top:4.5vh;right:4vw;text-align:right}#tr i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:7px;animation:b 1.2s steps(2,jump-none) infinite}
+@keyframes b{to{opacity:.15}}
+#am{left:4vw;bottom:5vh;transition:opacity .4s;white-space:pre}#ammo{display:block;font-size:30px;line-height:1.1}
+#left{right:4vw;bottom:5vh;opacity:.6}
+.pane{position:fixed;inset:0;display:none;align-items:center;padding:clamp(20px,6vw,90px);background:linear-gradient(90deg,#080a09f0 0,#080a09c8 38%,#080a0900 75%);overflow:auto}
+body[data-s=menu] #menu,body[data-s=pause] #pause,body[data-s=end] #end{display:flex}
+body[data-s=menu] #am,body[data-s=menu] #left,body[data-s=end] .osd{display:none}
+.pane>div{width:min(430px,100%);margin:auto 0}
+h1{font-size:clamp(38px,6vw,60px);line-height:1;margin:0 0 14px;font-weight:800;letter-spacing:-.02em}
+p{margin:0 0 22px;color:#cfd6d0;max-width:40ch}
+button{font:700 17px/1 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0d100e;background:var(--ink);border:0;border-radius:4px;padding:15px 26px;min-height:48px;cursor:pointer}
+button:hover{background:#fff}button.b{background:#ffffff1f;color:var(--ink);margin-left:8px}button.b:hover{background:#ffffff33}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:26px 0;font-size:14.5px;color:#cfd6d0}.keys b{color:#fff;font-weight:600;white-space:nowrap}
+label{display:grid;grid-template-columns:130px 1fr;align-items:center;font-size:14.5px;color:#cfd6d0;min-height:34px}
+input[type=range]{accent-color:var(--ink);width:100%}select{font:inherit;color:var(--ink);background:#1b1f1c;border:1px solid #ffffff30;border-radius:4px;padding:5px 8px}
+dl{margin:0 0 26px}dl div{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #ffffff22}dt{color:#cfd6d0}dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+#err{position:fixed;inset:auto 0 0;padding:12px 20px;background:#5a1710;display:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js"}}</script>
+</head>
+<body data-s="load">
+<canvas id="view"></canvas>
+<div class="osd" id="tr"><i></i>REC<br><span id="clock"></span><br>BODYCAM 03</div>
+<div class="osd" id="am"><span id="ammo"></span><span id="mags"></span></div>
+<div class="osd" id="left"></div>
+<section class="pane" id="menu"><div>
+<h1>Warehouse 7</h1>
+<p>An abandoned plant with armed men inside. Check every room. A couple of hits and the recording ends.</p>
+<button id="go">Start recording</button>
+<div class="keys"><b>W A S D</b><span>move, Shift to sprint, C to crouch</span><b>Left click</b><span>fire, V for semi or auto</span><b>Right click or F</b><span>aim</span><b>Q and E</b><span>lean around corners</span><b>R</b><span>reload</span><b>T</b><span>flashlight</span><b>Esc</b><span>pause</span></div>
+<label for="sens">Sensitivity<input id="sens" type="range" min=".3" max="2.5" step=".05"></label>
+<label for="vol">Volume<input id="vol" type="range" min="0" max="1" step=".05"></label>
+<label for="dif">Difficulty<select id="dif"><option value="easy">Easy</option><option value="norm">Normal</option><option value="hard">Hard</option></select></label>
+<label for="q">Quality<select id="q"><option value="auto">Auto</option><option value="high">High</option><option value="mid">Medium</option><option value="low">Low</option></select></label>
+</div></section>
+<section class="pane" id="pause"><div><h1>Paused</h1><p>Recording is on hold.</p><button id="res2">Resume</button><button class="b" id="again2">Restart</button></div></section>
+<section class="pane" id="end"><div><h1 id="res"></h1><p id="sub"></p><dl id="stat"></dl><button id="again">Play again (R)</button></div></section>
+<div id="err"></div>
+<script>addEventListener('error',e=>{const b=document.getElementById('err');b.style.display='block';b.textContent='The game could not start: '+(e.message||'a file did not load')+'. Reload the page or open it in an up-to-date Chrome or Safari.'},true)</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

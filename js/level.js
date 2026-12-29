@@ -1,0 +1,199 @@
+// Warehouse geometry. Shared by the game and the offline light baker (bake.mjs).
+// Large objects are axis-aligned boxes. 1 unit = 1 metre, y is up.
+export const K = { FLOOR: 0, BRICK: 1, CONCRETE: 2, CORR: 3, WOOD: 4, METAL: 5, PLASTER: 6, CARD: 7, DARK: 8 };
+export const ROOM = { x: 20, z: 14, h: 8 };
+export const WIN = { y0: 3, y1: 6.2, hw: 1.6 };
+export const SKYLIGHTS = [[-12, -1, 1.2, 5], [2.5, 3, 1.2, 5], [14, 4, 1.2, 3.5]]; // cx, cz, half width, half length
+
+let seed = 1337;
+const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const lin = h => [16, 8, 0].map(s => Math.pow(((h >> s) & 255) / 255, 2.2));
+
+export const boxes = [];   // {a:[min], b:[max], kind, col, solid, bake, vis}
+export const thin = [];    // thin details, lit by volume probes
+export const beams = [];   // slanted beams {a,b,w,h,col}
+export const cyls = [];    // barrels, pipes {x,y,z,r,h,col}
+export const panes = [];   // glass panes {c, w, h, axis}
+
+function B(x0, y0, z0, x1, y1, z1, kind, col, o = {}) {
+  const b = { a: [x0, y0, z0], b: [x1, y1, z1], kind, col: lin(col), solid: true, bake: true, vis: true, ...o };
+  (o.thin ? thin : boxes).push(b);
+  return b;
+}
+const C = (x, y, z, w, h, d, kind, col, o) => B(x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2, kind, col, o);
+
+const X = ROOM.x, Z = ROOM.z, H = ROOM.h, BR = 0x9a8878;
+// floor and the ground outside the gate
+B(-X - .4, -.3, -Z - .4, X + .4, 0, Z + .4, K.FLOOR, 0x8b8880);
+B(-34, -.32, -10, -X - .4, -.02, 10, K.FLOOR, 0x7d7c76);
+
+// a wall with a row of windows along an axis
+function windowWall(put, from, to, centers) {
+  put(from, to, 0, WIN.y0); put(from, to, WIN.y1, H);
+  let p = from;
+  for (const c of centers) { put(p, c - WIN.hw, WIN.y0, WIN.y1); p = c + WIN.hw; }
+  put(p, to, WIN.y0, WIN.y1);
+}
+function windowFrame(c, axis, plane, out) {
+  const bar = (u0, u1, v0, v1) => axis === 'x'
+    ? B(u0, v0, plane + out * .14, u1, v1, plane + out * .2, K.METAL, 0x4a4e4c, { thin: true })
+    : B(plane + out * .14, v0, u0, plane + out * .2, v1, u1, K.METAL, 0x4a4e4c, { thin: true });
+  const nu = 4, nv = 3, W = WIN.hw * 2, V = WIN.y1 - WIN.y0;
+  for (let i = 0; i <= nu; i++) { const u = c - WIN.hw + W * i / nu; bar(u - .03, u + .03, WIN.y0, WIN.y1); }
+  for (let j = 0; j <= nv; j++) { const v = WIN.y0 + V * j / nv; bar(c - WIN.hw, c + WIN.hw, v - .03, v + .03); }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    if (rnd() < .3) continue; // broken pane
+    const u = c - WIN.hw + W * (i + .5) / nu, v = WIN.y0 + V * (j + .5) / nv;
+    panes.push({ c: axis === 'x' ? [u, v, plane + out * .17] : [plane + out * .17, v, u], w: W / nu, h: V / nv, axis, d: rnd() });
+  }
+}
+const cxs = Array.from({ length: 8 }, (_, k) => -17.5 + 5 * k), czs = [1.5, 6.5, 11.5];
+for (const s of [-1, 1]) {
+  windowWall((u0, u1, v0, v1) => B(u0, v0, s > 0 ? Z : -Z - .4, u1, v1, s > 0 ? Z + .4 : -Z, K.BRICK, BR), -X - .4, X + .4, cxs);
+  cxs.forEach(c => windowFrame(c, 'x', s * Z, s));
+}
+B(X, 0, -Z, X + .4, H, -1, K.BRICK, BR);
+windowWall((u0, u1, v0, v1) => B(X, v0, u0, X + .4, v1, u1, K.BRICK, BR), -1, Z, czs);
+czs.forEach(c => windowFrame(c, 'z', X, 1));
+// west wall with a gate, roller door half down
+B(-X - .4, 0, -Z, -X, H, -3, K.BRICK, BR); B(-X - .4, 0, 3, -X, H, Z, K.BRICK, BR); B(-X - .4, 4, -3, -X, H, 3, K.BRICK, BR);
+B(-X - .3, 1.75, -3, -X - .2, 4, 3, K.CORR, 0x7d8480);
+B(-X - .4, 0, -3, -X - .3, 1.75, 3, K.DARK, 0, { vis: false, bake: false, ghost: true }); // invisible boundary
+C(-X + .12, 0, -3.1, .24, 4.2, .2, K.METAL, 0xa38a32); C(-X + .12, 0, 3.1, .24, 4.2, .2, K.METAL, 0xa38a32);
+
+// roof with skylight openings
+{
+  const xs = [-X - .4]; SKYLIGHTS.forEach(s => xs.push(s[0] - s[2], s[0] + s[2])); xs.push(X + .4);
+  for (let i = 0; i < xs.length - 1; i++) {
+    if (i % 2 === 0) B(xs[i], H, -Z - .4, xs[i + 1], H + .25, Z + .4, K.CORR, 0x6f706c);
+    else {
+      const s = SKYLIGHTS[(i - 1) / 2];
+      B(xs[i], H, -Z - .4, xs[i + 1], H + .25, s[1] - s[3], K.CORR, 0x6f706c);
+      B(xs[i], H, s[1] + s[3], xs[i + 1], H + .25, Z + .4, K.CORR, 0x6f706c);
+      for (let z = s[1] - s[3]; z <= s[1] + s[3] + .01; z += 1) B(xs[i], H + .05, z - .025, xs[i + 1], H + .12, z + .025, K.METAL, 0x55524c, { thin: true });
+      B(s[0] - .03, H + .05, s[1] - s[3], s[0] + .03, H + .12, s[1] + s[3], K.METAL, 0x55524c, { thin: true });
+      for (let z = s[1] - s[3] + .5; z < s[1] + s[3]; z += 1) for (const q of [-.6, .6])
+        if (rnd() < .45) panes.push({ c: [s[0] + q, H + .08, z], w: 1.2, h: 1, axis: 'y', d: rnd() });
+    }
+  }
+}
+// trusses
+for (const x of [-15, -8, 0, 7.5, 18]) {
+  const col = 0x6b5f55;
+  B(x - .08, 7.75, -Z, x + .08, 7.95, Z, K.METAL, col, { thin: true });
+  B(x - .08, 6.75, -Z, x + .08, 6.9, Z, K.METAL, col, { thin: true });
+  for (let i = 0; i < 14; i++) { const z = -Z + i * 2, u = i % 2; beams.push({ a: [x, u ? 7.8 : 6.85, z], b: [x, u ? 6.85 : 7.8, z + 2], w: .07, h: .07, col: lin(col) }); }
+}
+// columns
+for (const [x, z] of [[-15, -5], [-15, 5], [-8, -5], [-8, 5], [0, -5], [0, 5], [7.5, -5], [7.5, 5], [14, 9.5]]) {
+  C(x, 0, z, .55, H, .55, K.CONCRETE, 0x908d86);
+  C(x, 0, z, .72, .5, .72, K.CONCRETE, 0x87847c);
+}
+// wall between the two halls
+const wx = -4;
+const W = (z0, z1, y0, y1) => B(wx - .15, y0, z0, wx + .15, y1, z1, K.BRICK, BR);
+W(-Z, -7, 0, H); W(-7, -2.5, 4.4, H); W(-2.5, 6.5, 0, H); W(6.5, 8.1, 2.3, H); W(8.1, Z, 0, H);
+// office
+const OC = 0xa9a698;
+B(10, 0, -5.2, 12, 3.2, -5, K.PLASTER, OC); B(12, 2.2, -5.2, 13.2, 3.2, -5, K.PLASTER, OC); B(13.2, 0, -5.2, 14.5, 3.2, -5, K.PLASTER, OC);
+B(14.5, 0, -5.2, 18, 1, -5, K.PLASTER, OC); B(14.5, 2.3, -5.2, 18, 3.2, -5, K.PLASTER, OC); B(18, 0, -5.2, X, 3.2, -5, K.PLASTER, OC);
+B(10, 0, -Z, 10.2, 3.2, -12, K.PLASTER, OC); B(10, 2.2, -12, 10.2, 3.2, -10.7, K.PLASTER, OC); B(10, 0, -10.7, 10.2, 3.2, -5.2, K.PLASTER, OC);
+B(15, 0, -Z, 15.15, 3.2, -9, K.PLASTER, OC);
+B(10, 3.2, -Z, 16.5, 3.35, -5, K.PLASTER, 0x9c998d); B(18.3, 3.2, -Z, X, 3.35, -5, K.PLASTER, 0x9c998d);
+B(16.5, 3.2, -10, 18.3, 3.35, -5, K.PLASTER, 0x9c998d); B(16.5, 3.2, -Z, 18.3, 3.35, -12, K.PLASTER, 0x9c998d);
+
+// ---- props ----
+const crate = (x, z, s, y = 0, h = s) => C(x, y, z, s, h, s, K.WOOD, [0x9c8159, 0x8d7450, 0xa58a63, 0x7d6a4e][rnd() * 4 | 0]);
+const card = (x, y, z, w, h, d) => C(x, y, z, w, h, d, K.CARD, [0x9d7f58, 0xa88a62, 0x8c704d][rnd() * 3 | 0]);
+const barrier = (x, z, w, d) => { C(x, 0, z, w, .28, d, K.CONCRETE, 0x9b9890); C(x, .28, z, w - (w < d ? .22 : .02), .67, d - (w < d ? .02 : .22), K.CONCRETE, 0x9b9890); };
+const barrel = (x, z, col) => { cyls.push({ x, y: 0, z, r: .29, h: .88, col: lin(col) }); C(x, 0, z, .52, .88, .52, K.METAL, col, { vis: false }); };
+const pallets = (x, z, n) => { for (let i = 0; i < n; i++) { C(x, i * .15 + .1, z, 1.2, .045, .8, K.WOOD, 0x97815f); for (const q of [-.52, 0, .52]) C(x + q, i * .15, z, .1, .1, .8, K.WOOD, 0x7d6b50); } };
+
+// west hall
+C(-11.4, 0, -11.2, 6.1, 2.6, 2.44, K.CORR, 0x3f5a66);
+crate(-9, 10.4, 1.2); crate(-10.3, 10.6, 1.2); crate(-9.6, 10.5, 1, 1.2); crate(-8.9, 9, 1);
+barrier(-13, 6.6, 2.6, .6); barrier(-11, 1.2, .6, 2.6); barrier(-6.6, 2.4, 2.4, .6);
+crate(-16.4, 1.6, 1.2); crate(-16.4, 2.9, 1); crate(-5.2, -9.5, 1.2); crate(-5.1, -10.8, 1);
+pallets(-17.8, 7.2, 7); pallets(-12.6, -6.4, 4); pallets(-6, 12.6, 9);
+barrel(-7.4, -7.7, 0x3a5b73); barrel(-6.8, -8.2, 0x7a3a2a); barrel(-18.9, -5.5, 0x5a5d52); barrel(-19, -6.2, 0x7a3a2a);
+C(-18.9, 0, -10.5, 1.5, 1.1, 3, K.DARK, 0x4b5048);
+// racks
+function rack(x, z0, z1) {
+  for (let z = z0; z <= z1 + .01; z += (z1 - z0) / 3) for (const q of [-.5, .5]) C(x + q, 0, z, .08, 3.6, .08, K.METAL, 0x2f4d66);
+  for (const y of [.18, 1.55, 2.95]) {
+    B(x - .52, y, z0, x + .52, y + .07, z1, K.METAL, 0x9a5b2c);
+    let z = z0 + .5; while (z < z1 - .4) { const d = .5 + rnd() * .5, h = .4 + rnd() * .7; if (rnd() < .68) card(x + (rnd() - .5) * .15, y + .07, z + d / 2 - .3, .7 + rnd() * .2, h, d); z += d + .12; }
+  }
+}
+rack(1.6, -12.6, -6.6); rack(5.4, -12.6, -6.6);
+// east hall
+crate(3.4, 9.6, 1.2); crate(4.7, 9.5, 1.2); crate(4, 9.6, 1, 1.2); crate(3.3, 10.9, 1.2); crate(8.6, 1, 1.2); crate(8.5, 2.3, 1);
+barrier(4.6, 1.4, 2.6, .6); barrier(-1, 1.5, .6, 2.6); barrier(11.4, 6.2, 2.6, .6); barrier(16.6, 1, .6, 2.6);
+pallets(.6, 12.6, 8); pallets(10.4, 12.4, 5); pallets(-2.6, -10.5, 6);
+barrel(17.9, 12.6, 0x3a5b73); barrel(18.6, 12.3, 0x3a5b73); barrel(18.3, 11.6, 0x7a6a2a); barrel(8.8, -4.3, 0x7a3a2a); barrel(9.4, -4.6, 0x5a5d52);
+C(18.6, 0, 6.2, 1.8, 1.5, 2.6, K.DARK, 0x4a5550); C(18.6, 1.5, 6, 1.2, .5, 1.4, K.METAL, 0x5f6a64);
+// forklift
+C(13.4, .35, 2.6, 1.1, .75, 1.9, K.METAL, 0xb08a24); C(13.4, 1.1, 3.25, 1, .35, .6, K.METAL, 0x4a4a48); C(13.4, .75, 2.4, .5, .5, .5, K.DARK, 0x2c2c2c);
+for (const q of [-.48, .48]) { C(13.4 + q, 1.1, 3.4, .06, 1, .06, K.DARK, 0x2a2a2a); C(13.4 + q, 1.1, 1.8, .06, 1, .06, K.DARK, 0x2a2a2a); C(13.4 + q * .7, 0, 1.45, .1, 2.6, .12, K.METAL, 0x3d3d3b); C(13.4 + q * .6, .08, .8, .12, .05, 1.2, K.METAL, 0x3d3d3b); C(13.4 + q, 0, 1.9, .2, .55, .55, K.DARK, 0x202020); C(13.4 + q, 0, 3.2, .2, .5, .5, K.DARK, 0x202020); }
+C(13.4, 2.1, 2.6, 1.05, .06, 1.7, K.METAL, 0xb08a24);
+// office furniture
+C(17.4, .72, -6.6, 1.8, .05, .8, K.WOOD, 0x8a7355); C(16.6, 0, -6.6, .06, .72, .7, K.METAL, 0x555555); C(18.2, 0, -6.6, .06, .72, .7, K.METAL, 0x555555);
+C(11.4, .72, -7.6, .8, .05, 1.8, K.WOOD, 0x8a7355); C(11.4, 0, -8.4, .7, .72, .06, K.METAL, 0x555555); C(11.4, 0, -6.8, .7, .72, .06, K.METAL, 0x555555);
+C(14.6, 0, -12.6, .7, 1.9, 1, K.METAL, 0x6d756f); C(14.6, 0, -11.4, .7, 1.9, 1, K.METAL, 0x6d756f); C(19.6, 0, -9, .6, 1.3, 1.6, K.METAL, 0x6d756f);
+card(16, 0, -13.2, .8, .6, .7); card(17.4, .77, -6.6, .5, .35, .4);
+// dummy doors and electrical boxes
+C(-17.6, 0, 13.96, 1.2, 2.2, .1, K.METAL, 0x55625a); C(-12.4, 1.2, 13.93, .7, 1, .16, K.METAL, 0x6c716c); C(6, 1.2, 13.93, .7, 1, .16, K.METAL, 0x6c716c);
+// ceiling pipes and rubble
+for (const z of [-13.6, 13.6]) beams.push({ a: [-X, 6.55, z], b: [X, 6.55, z], w: .16, h: .16, col: lin(0x5d5148) });
+beams.push({ a: [-X, 2.7, 13.8], b: [-4.2, 2.7, 13.8], w: .1, h: .1, col: lin(0x7a4632) });
+for (const s of SKYLIGHTS) for (let i = 0; i < 26; i++) {
+  const x = s[0] + (rnd() - .5) * 4.5, z = s[1] + (rnd() - .5) * 11, a = rnd() * 6.28, l = .08 + rnd() * rnd() * .55;
+  beams.push({ a: [x, .02, z], b: [x + Math.cos(a) * l, .02 + rnd() * .08, z + Math.sin(a) * l], w: .05 + rnd() * .16, h: .015 + rnd() * .05, col: lin([0x7c786e, 0x5b564e, 0x8a7a66][rnd() * 3 | 0]) });
+}
+
+// ---- ray casting ----
+export const hit = { t: 0, i: -1, ax: 0, s: 0 };
+export function ray(ox, oy, oz, dx, dy, dz, max, skipGhost) {
+  let best = max, bi = -1, bax = 0;
+  const ix = 1 / (dx || 1e-9), iy = 1 / (dy || 1e-9), iz = 1 / (dz || 1e-9);
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i], a = b.a, c = b.b;
+    if (skipGhost && b.ghost) continue;
+    let t0 = (a[0] - ox) * ix, t1 = (c[0] - ox) * ix; if (t0 > t1) { const q = t0; t0 = t1; t1 = q; }
+    let ax = 0, u0 = (a[1] - oy) * iy, u1 = (c[1] - oy) * iy; if (u0 > u1) { const q = u0; u0 = u1; u1 = q; }
+    if (u0 > t0) { t0 = u0; ax = 1; } if (u1 < t1) t1 = u1; if (t0 > t1) continue;
+    u0 = (a[2] - oz) * iz; u1 = (c[2] - oz) * iz; if (u0 > u1) { const q = u0; u0 = u1; u1 = q; }
+    if (u0 > t0) { t0 = u0; ax = 2; } if (u1 < t1) t1 = u1;
+    if (t0 > t1 || t0 < 1e-4 || t0 >= best) continue;
+    best = t0; bi = i; bax = ax;
+  }
+  hit.t = best; hit.i = bi; hit.ax = bax; hit.s = bi < 0 ? 0 : -Math.sign([dx, dy, dz][bax]);
+  return bi >= 0;
+}
+
+// ---- lightmap layout: a grid of points on every face, edges included ----
+export const AW = 512;
+export const faces = [];
+export let AH = 0;
+{
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i]; if (!b.bake || !b.vis) continue;
+    for (let ax = 0; ax < 3; ax++) for (const s of [-1, 1]) {
+      const p = s > 0 ? b.b[ax] : b.a[ax];
+      if (ax === 1 && ((s < 0 && p <= .001) || (s > 0 && p > H))) continue;                 // bottoms resting on the floor, tops of the roof
+      const u = (ax + 1) % 3, v = (ax + 2) % 3, mid = [0, 1, 2].map(k => (b.a[k] + b.b[k]) / 2);
+      if (ax === 0 && Math.abs(p) > X + .35 && Math.abs(mid[0]) < 21) continue;
+      if (ax === 2 && Math.abs(p) > Z + .35) continue;
+      if (ax === 0 && b.a[0] < -21) continue; if (ax === 2 && b.a[0] < -21) continue;
+      const w = b.b[u] - b.a[u], h = b.b[v] - b.a[v];
+      const n = L => Math.max(2, Math.min(180, Math.round(L / (L > 3 ? .25 : .16)) + 1));
+      faces.push({ i, ax, s, u, v, w, h, nu: n(w), nv: n(h), x: 0, y: 0 });
+    }
+  }
+  const o = faces.map((f, i) => i).sort((p, q) => faces[q].nv - faces[p].nv);
+  let x = 0, y = 0, row = 0;
+  for (const i of o) { const f = faces[i]; if (x + f.nu > AW) { x = 0; y += row; row = 0; } f.x = x; f.y = y; x += f.nu; row = Math.max(row, f.nv); }
+  AH = y + row;
+}
+export const faceOf = new Map(faces.map((f, i) => [f.i * 6 + f.ax * 2 + (f.s > 0 ? 1 : 0), i]));
+export const PV = { nx: 42, ny: 9, nz: 30, x0: -20.5, y0: .25, z0: -14.5, dx: 1, dy: .95, dz: 1 };
