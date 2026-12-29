@@ -48,11 +48,14 @@ If you change the level in `js/level.js`, bake the light again with `npm run bak
 
 | File | Contents |
 | --- | --- |
-| `js/main.js` | Game loop, input, bullets, menus |
-| `js/level.js` | Warehouse geometry, ray casting |
-| `js/render.js` | Materials and post-processing |
-| `js/gun.js` | M4 model and mechanics |
-| `js/enemies.js` | Navigation, AI, bodies |
+| `js/main.js` | Start-up, image size, game loop |
+| `js/level.js` | Warehouse geometry, spawn points, ray casting |
+| `js/render/` | Baked light, shaders, materials, world, post-processing |
+| `js/gun/` | M4 model and mechanics |
+| `js/enemies/` | Navigation, AI, bodies, ragdoll |
+| `js/bullets.js` | Bullet flight, hits, penetration |
 | `js/player.js` | Movement and camera |
 | `js/fx.js` | Particles, casings, bullet marks |
 | `js/audio.js` | Sound synthesis |
+| `js/input.js`, `js/states.js`, `js/ui.js`, `js/settings.js` | Controls, game states, menus and HUD, saved settings |
+| `test/` | Golden test and bot, see `CLAUDE.md` |

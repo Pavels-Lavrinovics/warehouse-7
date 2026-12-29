@@ -45,7 +45,14 @@ G.draw(1 / 60);
 
 ## Architecture
 
-`js/main.js` builds a shared context object `G` (scene, camera, `audio`, `fx`, `player`, `gun`, `squad`, `post`, `inp`) and passes it to the subsystems, which call each other through it. Cross-system logic lives there too: `G.bullet` (hits, penetration, impacts for both player and enemies), `G.noise` (enemy hearing), `G.onDeath` / `G.onClear`. Game state is `menu | play | pause | end`, mirrored to `document.body.dataset.s` for CSS.
+`js/main.js` builds a shared context object `G` (scene, camera, `audio`, `fx`, `player`, `gun`, `squad`, `post`, `inp`) and passes it to the subsystems, which call each other through it. It also owns the image size and the loop (`G.step`, `G.draw`). The `setup*` functions add the rest to `G`:
+
+- `js/bullets.js`: `G.bullet` (hits, penetration, impacts for both player and enemies) and `G.sightDist`
+- `js/input.js`: `G.inp`, pointer lock
+- `js/states.js`: `G.begin`, `G.pause`, `G.restart`, `G.finish`, `G.onDeath`, `G.onClear`
+- `js/ui.js`: DOM only (HUD, menus, result screen); `js/settings.js`: saved options and difficulty multipliers
+
+Game state is `menu | play | pause | end`, mirrored to `document.body.dataset.s` for CSS.
 
 Update order in `G.step` matters: player (camera, eye) → gun (placed relative to the eye) → squad → fx → audio → post uniforms.
 
@@ -60,23 +67,17 @@ Update order in `G.step` matters: player (camera, eye) → gun (placed relative 
 
 The lightmap atlas layout (`faces`, `AW`, `AH`) is derived from `boxes` at load time, while `js/lightdata.js` holds texels for the layout at bake time. **Any change to `boxes`, the face layout or the probe grid `PV` requires `npm run bake`**, otherwise lighting is scrambled or the texture size does not match. `js/lightdata.js` is a generated 1.4 MB file of base64: do not read or edit it.
 
-Several places hardcode facts about the level and need manual updates when it changes:
-
-- `js/enemies.js`: nav grid extents, the flood-fill start cell (the player spawn) and `SPAWN`
-- `js/player.js`: spawn position in `reset()`
-- `js/render.js`: the GLSL `env()` reflection approximation (hall divider, windows, gate, office)
-- `bake.mjs`: sky radiance and room bounds
-- `js/audio.js`: water drip positions under the skylights
+Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `OFFICE`, `SKYLIGHTS`, `PLAYER_START`, `ENEMY_SPAWNS`) are constants at the top of `js/level.js`. Navigation, the baker, sounds and the GLSL reflections in `env()` read them from there; do not repeat the numbers elsewhere. `env()` still assumes the shape of this building: two halls, one office in a corner, evenly spaced windows.
 
 ### Rendering
 
-All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. They share the uniforms object `U` and the GLSL chunk `COMMON` from `js/render.js`.
+All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. They share the uniforms object `U` and the GLSL chunk `COMMON` from `js/render/` (`uniforms.js`, `shaders.js`).
 
 - Static boxes use the lightmap, with procedural surfaces chosen by material kind `K` in `surf()`. A new kind also needs handling in `G.bullet` (`HOLLOW`) and `FX.impact`.
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.
-- Vertex shaders that reuse `COMMON` strip `bump()` with a regex, because it uses derivatives. The regex expects it to span at least three lines and end with the first later line that closes with `}`; otherwise the particle, decal and dust shaders break.
+- `COMMON` is also used in vertex shaders, so it must not contain derivatives (`dFdx`, `dFdy`). Fragment-only helpers go into a separate chunk such as `BUMP`.
 - `Post` does bloom, auto exposure, tone mapping and gamma itself, in the `fin` shader.
 
 ### Conventions
@@ -84,5 +85,6 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - 1 unit = 1 metre, y is up. Forward at yaw 0 is −Z, i.e. `(-sin yaw, 0, -cos yaw)`; Euler order is `YXZ`.
 - `player.aimYaw` / `aimPitch` are where the weapon points; `camYaw` / `camPitch` trail behind. Gameplay direction comes from the aim, not the camera.
 - Bullets start at the muzzle and converge on the point the sight covers (`G.sightDist`).
+- `js/enemies/`: `squad.js` owns the list, meshes and hits; `brain.js` decides for one enemy; `nav.js` is the grid and A*; `pose.js`, `ragdoll.js` and `model.js` are the body. An enemy `e` is a plain object made in `Squad.make`, and the functions take it as an argument.
 - Enemy bodies are 15 joints in `e.j` (indices in `J`): posed with IK while alive, simulated as a Verlet ragdoll after death. The same joints are used for hit tests and for the instanced meshes.
 - Use `damp()` and `Spring` from `js/util.js` for frame-rate independent smoothing.

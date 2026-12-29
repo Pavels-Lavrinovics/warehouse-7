@@ -1,24 +1,13 @@
 // The enemy squad: spawning, meshes, hits, and the update of every enemy
 import * as THREE from 'three';
 import { dynMat } from '../render/materials.js';
+import { ENEMY_SPAWNS } from '../level.js';
 import { V, clamp, rand } from '../util.js';
 import { nearest, cx, cz } from './nav.js';
 import { GEO, CL } from './model.js';
 import { MAX, pose } from './pose.js';
 import { startRagdoll, pushRagdoll, stepRagdoll } from './ragdoll.js';
 import { alertEnemy, spot, sense, brain } from './brain.js';
-
-const SPAWN = [
-  [-7, -4],
-  [-15, -8],
-  [3, 6.8],
-  [8.5, 9.5],
-  [10.5, 0.5],
-  [3.5, -9.5],
-  [12.5, -9],
-  [17, -10.5],
-  [17, 8.5],
-];
 
 export class Squad {
   constructor(scene, G) {
@@ -73,7 +62,7 @@ export class Squad {
     this.down = 0;
   }
   reset() {
-    const s = SPAWN.map((p) => [Math.random(), p])
+    const s = ENEMY_SPAWNS.map((p) => [Math.random(), p])
       .sort((a, b) => a[0] - b[0])
       .slice(0, 7)
       .map((p) => p[1]);

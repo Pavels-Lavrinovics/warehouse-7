@@ -2,12 +2,31 @@
 // Large objects are axis-aligned boxes. 1 unit = 1 metre, y is up.
 export const K = { FLOOR: 0, BRICK: 1, CONCRETE: 2, CORR: 3, WOOD: 4, METAL: 5, PLASTER: 6, CARD: 7, DARK: 8 };
 export const ROOM = { x: 20, z: 14, h: 8 };
-export const WIN = { y0: 3, y1: 6.2, hw: 1.6 };
+export const WIN = { y0: 3, y1: 6.2, hw: 1.6, step: 5 };
 export const SKYLIGHTS = [
   [-12, -1, 1.2, 5],
   [2.5, 3, 1.2, 5],
   [14, 4, 1.2, 3.5],
 ]; // cx, cz, half width, half length
+// window centres: every WIN.step metres along the long walls (x) and the east wall (z)
+export const WINDOWS_X = Array.from({ length: 8 }, (_, k) => -17.5 + WIN.step * k);
+export const WINDOWS_Z = [1.5, 6.5, 11.5];
+export const GATE = { hw: 3, h: 1.75 }; // opening in the west wall under the half-lowered door
+export const DIVIDER = { x: -4, hw: 0.15 }; // wall between the two halls
+export const OFFICE = { x: 10, z: -5, h: 3.2 }; // the corner x > 10, z < -5
+export const PLAYER_START = { x: -17.6, z: 12.2, yaw: -Math.PI / 2 + 0.35 };
+// more places than enemies, each fight uses a random subset
+export const ENEMY_SPAWNS = [
+  [-7, -4],
+  [-15, -8],
+  [3, 6.8],
+  [8.5, 9.5],
+  [10.5, 0.5],
+  [3.5, -9.5],
+  [12.5, -9],
+  [17, -10.5],
+  [17, 8.5],
+];
 
 let seed = 1337;
 const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -76,8 +95,8 @@ function windowFrame(c, axis, plane, out) {
       });
     }
 }
-const cxs = Array.from({ length: 8 }, (_, k) => -17.5 + 5 * k),
-  czs = [1.5, 6.5, 11.5];
+const cxs = WINDOWS_X,
+  czs = WINDOWS_Z;
 for (const s of [-1, 1]) {
   windowWall(
     (u0, u1, v0, v1) => B(u0, v0, s > 0 ? Z : -Z - 0.4, u1, v1, s > 0 ? Z + 0.4 : -Z, K.BRICK, BR),
@@ -94,8 +113,8 @@ czs.forEach((c) => windowFrame(c, 'z', X, 1));
 B(-X - 0.4, 0, -Z, -X, H, -3, K.BRICK, BR);
 B(-X - 0.4, 0, 3, -X, H, Z, K.BRICK, BR);
 B(-X - 0.4, 4, -3, -X, H, 3, K.BRICK, BR);
-B(-X - 0.3, 1.75, -3, -X - 0.2, 4, 3, K.CORR, 0x7d8480);
-B(-X - 0.4, 0, -3, -X - 0.3, 1.75, 3, K.DARK, 0, { vis: false, bake: false, ghost: true }); // invisible boundary
+B(-X - 0.3, GATE.h, -GATE.hw, -X - 0.2, 4, GATE.hw, K.CORR, 0x7d8480);
+B(-X - 0.4, 0, -GATE.hw, -X - 0.3, GATE.h, GATE.hw, K.DARK, 0, { vis: false, bake: false, ghost: true }); // invisible boundary
 C(-X + 0.12, 0, -3.1, 0.24, 4.2, 0.2, K.METAL, 0xa38a32);
 C(-X + 0.12, 0, 3.1, 0.24, 4.2, 0.2, K.METAL, 0xa38a32);
 
@@ -146,8 +165,7 @@ for (const [x, z] of [
   C(x, 0, z, 0.72, 0.5, 0.72, K.CONCRETE, 0x87847c);
 }
 // wall between the two halls
-const wx = -4;
-const W = (z0, z1, y0, y1) => B(wx - 0.15, y0, z0, wx + 0.15, y1, z1, K.BRICK, BR);
+const W = (z0, z1, y0, y1) => B(DIVIDER.x - DIVIDER.hw, y0, z0, DIVIDER.x + DIVIDER.hw, y1, z1, K.BRICK, BR);
 W(-Z, -7, 0, H);
 W(-7, -2.5, 4.4, H);
 W(-2.5, 6.5, 0, H);

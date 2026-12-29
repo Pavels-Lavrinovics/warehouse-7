@@ -1,4 +1,6 @@
 // All sound is synthesised at start-up, there are no audio files
+import { SKYLIGHTS } from './level.js';
+
 const N = () => Math.random() * 2 - 1;
 export class Sound {
   constructor() {
@@ -307,11 +309,7 @@ export class Sound {
     this.muffle.frequency.value = 9500 - 7800 * hurt;
     if ((this.nextDrip -= dt) < 0) {
       this.nextDrip = 0.6 + Math.random() * 3;
-      const s = [
-        [-12, -1],
-        [2.5, 3],
-        [14, 4],
-      ][(Math.random() * 3) | 0];
+      const s = SKYLIGHTS[(Math.random() * SKYLIGHTS.length) | 0];
       this.play('drip', { pos: { x: s[0] + N() * 2, y: 0, z: s[1] + N() * 4 }, g: 0.5, wet: 1.2 });
     }
   }

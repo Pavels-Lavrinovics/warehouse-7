@@ -1,6 +1,6 @@
 import fs from 'fs';
 import * as L from './js/level.js';
-const { boxes, faces, ray, hit, AW, AH, faceOf, PV, SKYLIGHTS } = L;
+const { boxes, faces, ray, hit, AW, AH, faceOf, PV, ROOM } = L;
 console.log('boxes', boxes.length, 'faces', faces.length, 'atlas', AW, AH);
 const N = AW * AH;
 let E = new Float32Array(N * 3),
@@ -31,8 +31,8 @@ function radiance(p, x, y, z) {
     }
     const s = (7 * (1 + 2 * y)) / 3;
     let k = 0.7;
-    if (p[1] + y * (((x > 0 ? 20 : -20) - p[0]) / x || 99) > 7.9) k = 0.95;
-    if (p[0] < -19 || (x < 0 && p[1] + y * ((-20 - p[0]) / x) < 2)) k = 1;
+    if (p[1] + y * (((x > 0 ? ROOM.x : -ROOM.x) - p[0]) / x || 99) > ROOM.h - 0.1) k = 0.95;
+    if (p[0] < -ROOM.x + 1 || (x < 0 && p[1] + y * ((-ROOM.x - p[0]) / x) < 2)) k = 1;
     out[0] = 0.87 * s * k;
     out[1] = 0.94 * s * k;
     out[2] = 1 * s * k;
@@ -166,7 +166,7 @@ for (let k = 0; k < nz; k++)
     for (let i = 0; i < nx; i++) {
       const p = [PV.x0 + i * PV.dx, PV.y0 + j * PV.dy, PV.z0 + k * PV.dz],
         o = (k * ny + j) * nx + i;
-      if (Math.abs(p[0]) > 20 || Math.abs(p[2]) > 14 || p[1] > 8 || inside(p)) continue;
+      if (Math.abs(p[0]) > ROOM.x || Math.abs(p[2]) > ROOM.z || p[1] > ROOM.h || inside(p)) continue;
       ok[o] = 1;
       for (let d = 0; d < 6; d++) P.set(gather(p, d >> 1, d & 1 ? -1 : 1, 200), (d * nx * ny * nz + o) * 3);
     }

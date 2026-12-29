@@ -1,5 +1,10 @@
 // GLSL for the level and for moving objects
-import { PV, SKYLIGHTS } from '../level.js';
+import { PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
+
+const f = (x) => x.toFixed(2); // a GLSL float
+// 1 inside the windows of a wall, u runs along it
+const windowRow = (u, centers) =>
+  `box1(mod(${u} - (${f(centers[0] - WIN.step / 2)}), ${f(WIN.step)}) - ${f(WIN.step / 2)}, ${f(WIN.hw)}, w) * box1(q.y - ${f((WIN.y0 + WIN.y1) / 2)}, ${f((WIN.y1 - WIN.y0) / 2)}, w)`;
 
 // Lighting, reflections and fog. Safe in vertex and fragment shaders.
 export const COMMON = /* glsl */ `
@@ -14,16 +19,16 @@ float box1(float x, float h, float b){ return smoothstep(-b, b, h - abs(x)); }
 const vec3 SKY = vec3(.87,.94,1.) * 9.;
 // approximate room reflection: windows, skylights, gate
 vec3 env(vec3 p, vec3 r, float b){
-  r += 1e-4; bool west = p.x < -4.;
-  vec3 lo = vec3(west ? -20. : -3.85, 0., -14.), hi = vec3(west ? -4.15 : 20., 8., 14.);
+  r += 1e-4; bool west = p.x < ${f(DIVIDER.x)};
+  vec3 lo = vec3(west ? ${f(-ROOM.x)} : ${f(DIVIDER.x + DIVIDER.hw)}, 0., ${f(-ROOM.z)}), hi = vec3(west ? ${f(DIVIDER.x - DIVIDER.hw)} : ${f(ROOM.x)}, ${f(ROOM.h)}, ${f(ROOM.z)});
   vec3 tt = max((lo - p) / r, (hi - p) / r); float t = min(tt.x, min(tt.y, tt.z)); vec3 q = p + r * t;
   vec3 col = ambAvg(clamp(q, lo + .6, hi - .6)) * .3;
-  if (p.x > 10. && p.z < -5. && p.y < 3.25) return col;
+  if (p.x > ${f(OFFICE.x)} && p.z < ${f(OFFICE.z)} && p.y < ${f(OFFICE.h + 0.05)}) return col;
   float m = 0., w = b * min(t, 14.) + .02;
   if (t == tt.y) { if (r.y > 0.) { ${SKYLIGHTS.map((s) => `m += box1(q.x-(${s[0].toFixed(1)}),${s[2].toFixed(2)},w)*box1(q.z-(${s[1].toFixed(1)}),${s[3].toFixed(2)},w);`).join(' ')} } }
-  else if (t == tt.z) m = box1(mod(q.x + 20., 5.) - 2.5, 1.6, w) * box1(q.y - 4.6, 1.6, w) * .75;
-  else if (r.x > 0. && !west && q.z > -1.) m = box1(mod(q.z + 1., 5.) - 2.5, 1.6, w) * box1(q.y - 4.6, 1.6, w) * .75;
-  else if (r.x < 0. && west) m = box1(q.z, 3., w) * box1(q.y, 1.75, w);
+  else if (t == tt.z) m = ${windowRow('q.x', WINDOWS_X)} * .75;
+  else if (r.x > 0. && !west && q.z > ${f(WINDOWS_Z[0] - WIN.step / 2)}) m = ${windowRow('q.z', WINDOWS_Z)} * .75;
+  else if (r.x < 0. && west) m = box1(q.z, ${f(GATE.hw)}, w) * box1(q.y, ${f(GATE.h)}, w);
   return col + SKY * m;
 }
 vec3 dyn(vec3 P, vec3 N){ // muzzle flash and flashlight

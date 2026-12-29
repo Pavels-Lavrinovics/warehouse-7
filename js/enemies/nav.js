@@ -1,14 +1,14 @@
 // Navigation grid, A* path finding, cover cells
-import { boxes, ray } from '../level.js';
+import { boxes, ray, ROOM, PLAYER_START } from '../level.js';
 import { clamp, lerp } from '../util.js';
 
 const CS = 0.4,
-  GX = 100,
-  GZ = 70;
+  GX = Math.round((2 * ROOM.x) / CS),
+  GZ = Math.round((2 * ROOM.z) / CS);
 export const grid = new Uint8Array(GX * GZ),
-  cx = (i) => -20 + ((i % GX) + 0.5) * CS,
-  cz = (i) => -14 + (((i / GX) | 0) + 0.5) * CS,
-  cell = (x, z) => clamp(((x + 20) / CS) | 0, 0, GX - 1) + clamp(((z + 14) / CS) | 0, 0, GZ - 1) * GX;
+  cx = (i) => -ROOM.x + ((i % GX) + 0.5) * CS,
+  cz = (i) => -ROOM.z + (((i / GX) | 0) + 0.5) * CS,
+  cell = (x, z) => clamp(((x + ROOM.x) / CS) | 0, 0, GX - 1) + clamp(((z + ROOM.z) / CS) | 0, 0, GZ - 1) * GX;
 {
   const free = new Uint8Array(GX * GZ);
   for (let i = 0; i < free.length; i++) {
@@ -23,7 +23,7 @@ export const grid = new Uint8Array(GX * GZ),
       ? 1
       : 0;
   }
-  const st = [cell(-17.6, 12.2)];
+  const st = [cell(PLAYER_START.x, PLAYER_START.z)]; // only cells reachable from here
   grid[st[0]] = 1;
   while (st.length) {
     const i = st.pop(),

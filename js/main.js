@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { U } from './render/uniforms.js';
 import { buildWorld } from './render/world.js';
 import { Post } from './render/post.js';
+import { PLAYER_START } from './level.js';
 import { clamp } from './util.js';
 import { opt, DIF } from './settings.js';
 import { Sound } from './audio.js';
@@ -105,7 +106,7 @@ G.step = (dt) => {
     const p = G.player,
       t = U.uTime.value;
     p.time += 0;
-    p.aimYaw = -Math.PI / 2 + 0.35 + Math.sin(t * 0.17) * 0.12;
+    p.aimYaw = PLAYER_START.yaw + Math.sin(t * 0.17) * 0.12;
     p.aimPitch = Math.sin(t * 0.23) * 0.02;
     p.update(dt, {});
     G.gun.update(dt, {});

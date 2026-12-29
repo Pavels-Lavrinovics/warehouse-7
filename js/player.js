@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { boxes, ray, hit } from './level.js';
+import { boxes, ray, hit, PLAYER_START } from './level.js';
 import { V, Spring, clamp, damp, lerp, wrap, rand } from './util.js';
 
 const R = 0.3;
@@ -57,9 +57,9 @@ export class Player {
     Object.assign(this, {
       hp: 100,
       alive: true,
-      aimYaw: -Math.PI / 2 + 0.35,
+      aimYaw: PLAYER_START.yaw,
       aimPitch: 0,
-      camYaw: -Math.PI / 2 + 0.35,
+      camYaw: PLAYER_START.yaw,
       camPitch: 0,
       crouch: 0,
       lean: 0,
@@ -81,7 +81,7 @@ export class Player {
       vpitch: 0,
       lastHit: 9,
     });
-    this.pos.set(-17.6, 0, 12.2);
+    this.pos.set(PLAYER_START.x, 0, PLAYER_START.z);
     this.vel.set(0, 0, 0);
     this.sprinting = false;
   }
