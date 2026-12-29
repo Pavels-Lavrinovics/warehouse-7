@@ -81,3 +81,9 @@ export const VOLUME = {
   whiz: 1.5, // a bullet passing by
   impact: 0.75,
 };
+
+export const IMAGE = {
+  fog: 0.003, // haze in the air, per metre
+  bloom: 0.04, // glow spreading from bright areas over the whole picture
+  black: 0.1, // how grey the darkest areas are: 0 is pure black
+};

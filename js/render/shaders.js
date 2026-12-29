@@ -1,4 +1,5 @@
 // GLSL for the level and for moving objects
+import { IMAGE } from '../config.js';
 import { PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
 
 const f = (x) => x.toFixed(2); // a GLSL float
@@ -36,7 +37,7 @@ vec3 dyn(vec3 P, vec3 N){ // muzzle flash and flashlight
   if (uTorchI > 0.) { l = uTorchP - P; d2 = dot(l, l); l /= sqrt(d2); float c = dot(-l, uTorchD);
     o += vec3(1.,.96,.88) * uTorchI * max(dot(N, l), 0.) / (d2 + .4) * (smoothstep(.86, .97, c) * .25 + smoothstep(.955, .992, c)); }
   return o; }
-vec3 fog(vec3 c, vec3 P){ vec3 d = P - cameraPosition; float L = length(d), f = 1. - exp(-L * .0095);
+vec3 fog(vec3 c, vec3 P){ vec3 d = P - cameraPosition; float L = length(d), f = 1. - exp(-L * ${IMAGE.fog.toFixed(5)});
   vec3 s = ambAvg(cameraPosition + d * .35) + ambAvg(cameraPosition + d * .8);
   return mix(c, s * .5 * vec3(.95,1.,1.02), f); }
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
