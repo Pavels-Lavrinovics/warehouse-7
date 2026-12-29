@@ -244,7 +244,7 @@ export class Sound {
     w.loop = true;
     w.loopEnd = 5.7;
     const wg = c.createGain();
-    wg.gain.value = 0.5;
+    wg.gain.value = 0.35;
     w.connect(wg);
     wg.connect(this.bus);
     w.start();
