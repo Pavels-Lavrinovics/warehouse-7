@@ -68,7 +68,12 @@ void main(){
   c*=1.+flash*smoothstep(.0,.12,abs(fract(vUv.y*.8+time*17.)-.35))*.3;
   vec3 y=tone(c); vec3 hc=tone((mix(texture2D(tH,a).rgb,bloom,${f(IMAGE.bloom)})+halo)*ex); const vec3 W=vec3(.299,.587,.114);
   y=max(mix(y,vec3(dot(y,W))+hc-dot(hc,W),.5*(1.-edge*still)),0.);           // chroma at a lower resolution, as in compressed video
-  float l=dot(y,W); y=mix(vec3(l),y,.74); y=mix(y*vec3(.93,1.01,1.0),y*vec3(1.02,1.0,.95),smoothstep(.1,.8,l)); y=y*.965+vec3(.010,.013,.013)*${f(IMAGE.black)};
+  float l=dot(y,W); y=mix(vec3(l),y,${f(IMAGE.color)}); y*=mix(vec3(1.),vec3(.86,.99,1.14),${f(IMAGE.cool)}*(1.-smoothstep(.45,.95,l)));
+  // deeper shadows, but not in dark rooms, where the player still has to see. The exposure is at its limit
+  // almost everywhere, so look at the brightness itself: the halls are above -3.1, the office is below -3.9
+  float dark=smoothstep(3.4,5.,-texture2D(tE,vec2(.5)).r), li=${f(IMAGE.light)}+${f(IMAGE.dark)}*dark, sh=l*li;
+  y*=mix(li*sh/(sh+${f(IMAGE.shadow)}*(1.-dark)+1e-5),1.,smoothstep(.3,.9,l));
+  y=y*.965+vec3(.010,.013,.013)*${f(IMAGE.black)};
   y=mix(y,y*y*(3.-2.*y),.5); y=pow(max(y,0.),vec3(1./2.2));
   float gn=texture2D(tNoise,gl_FragCoord.xy/256.+vec2(h1(vec2(time,1.)),h1(vec2(1.,time)))).a-.5; float g2=h1(gl_FragCoord.xy+fract(time)*91.)-.5;
   y+=(gn*.066+g2*.026)*${f(IMAGE.grain)}*mix(1.25,.25,smoothstep(.1,.9,l))*clamp(.7+ex*.25,.7,1.7);

@@ -91,4 +91,9 @@ export const IMAGE = {
   blur: 0.006, // loss of focus towards the sides
   sharpen: 0.25, // edge sharpening of a cheap camera
   grain: 0.6, // sensor noise
+  color: 0.62, // saturation: 0 is black and white
+  cool: 0.7, // cold blue-grey tint, white stays white
+  shadow: 0.03, // how deep the shadows sink, 0 leaves them grey
+  light: 1.12, // overall brightness, makes up for the deeper shadows
+  dark: 0.8, // extra brightness in dark rooms
 };

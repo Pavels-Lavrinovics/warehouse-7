@@ -91,9 +91,9 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c = mix(c, vec3(.24,.225,.19), smoothstep(.6, .8, d.g) * .3 * (1. - wet));
   } else if (k == 1) {
     vec2 q = u / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.5, .46, g.x) * smoothstep(.5, .4, g.y);
-    vec3 brick = mix(vec3(.30,.28,.25), mix(vec3(.24,.10,.065), vec3(.34,.17,.11), hash(id)) * (.7 + .5 * d.g), br);
+    vec3 brick = mix(vec3(.30,.28,.25), mix(vec3(.20,.115,.085), vec3(.29,.18,.135), hash(id)) * (.7 + .5 * d.g), br);
     float edge = a.g * .6 + b.r * .5 + .05 * (d.a - .5) + .1 * smoothstep(1., 0., v) + .06 * smoothstep(5.5, 8., v), pl = smoothstep(.70, .685, edge);
-    vec3 pla = mix(vec3(.45,.44,.40), vec3(.20,.29,.25), smoothstep(1.72, 1.70, v)) * (.75 + .35 * b.g + .12 * (d.a - .5));
+    vec3 pla = mix(vec3(.45,.44,.40), vec3(.21,.265,.25), smoothstep(1.72, 1.70, v)) * (.75 + .35 * b.g + .12 * (d.a - .5));
     pla = mix(pla, vec3(.36,.35,.32), smoothstep(.62, .66, edge) * .8);
     pla *= 1. - .1 * smoothstep(.012, .004, abs(v - 1.71));
     float ck = smoothstep(.9, .97, b.b) * smoothstep(.42, .55, a.g); pla *= 1. - .6 * ck;
@@ -105,7 +105,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   } else if (k == 2) {
     c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
-    if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.33,.05,.035), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
+    if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.26,.07,.055), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
   } else if (k == 3) {
     float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.); if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); }
     h = s * .012; float ru = smoothstep(.5, .72, b.r * .6 + drip * .45 + .1 * (d.a - .5));
