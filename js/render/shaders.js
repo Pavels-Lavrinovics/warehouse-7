@@ -65,11 +65,14 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
 
 const SURF = /* glsl */ `
 // Dirty water running down a wall: x along the wall, d metres below the edge it comes from.
-// Every streak has its own length and gets narrower towards its end.
+// Streaks come in groups with clean wall between them. The noise is a regular grid, so x is bent
+// and two scales that do not line up are mixed, otherwise the streaks are evenly spaced.
 float leak(float x, float d, float reach){
-  float len = texture(tNoise, vec2(x * .31, .71)).r; len = reach * (.12 + 2. * len * len);
-  float n = texture(tNoise, vec2(x * .55, .13 + d * .01)).g, t = .3 + .3 * d / len;
-  return smoothstep(t, t + .3, n) * smoothstep(0., .04, d) * smoothstep(1.2, .1, d / len); }
+  vec4 g = texture(tNoise, vec2(x * .071, .37)); x += 1.1 * g.r + .25 * g.g;
+  float len = texture(tNoise, vec2(x * .31, .71)).r; len = reach * (.1 + 2. * len * len) * (.4 + g.g);
+  float n = .55 * texture(tNoise, vec2(x * .43, .13 + d * .01)).g + .45 * texture(tNoise, vec2(x * .157, .57 + d * .006)).g;
+  float t = mix(.66, .12, smoothstep(.3, .65, g.r)) + .25 * d / len;
+  return smoothstep(t, t + .25, n) * smoothstep(0., .04, d) * smoothstep(1.2, .1, d / len); }
 // the same from the window sills of the outer walls
 float sillLeak(vec3 P, vec3 N, float x, float y){
   float w = .04, m = abs(N.z) > .5 && abs(P.z) > ${f(ROOM.z - 0.05)} ? ${sillRow('x', WINDOWS_X)} : N.x < -.5 && P.x > ${f(ROOM.x - 0.05)} && x > ${f(WINDOWS_Z[0] - WIN.step / 2)} ? ${sillRow('x', WINDOWS_Z)} : 0.;
