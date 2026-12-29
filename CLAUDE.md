@@ -13,13 +13,15 @@ npm start               # python3 http.server on :8080 (ES modules need HTTP, no
 npm run bake            # regenerate js/lightdata.js; takes several minutes, run from the repo root
 node --check js/main.js # syntax check a single file
 
-npm install && npx playwright install chromium   # once, only for the tests
+npm install && npx playwright install chromium   # once, only for the tests and Prettier
+npm run format                                   # Prettier; run before committing
 npm run test:golden                              # nothing changed? about 30 s
 npm run test:golden -- --scene gun               # a single scene
 npm run test:bot -- --fights 50                  # crashes and win rate; 300 fights by default
+npm run test:bot -- --difficulty hard            # run the three difficulties in parallel to save time
 ```
 
-The game has no runtime npm dependencies, and there is no linter. Three.js comes from a CDN, with its version pinned in the import map in `index.html`.
+The game has no runtime npm dependencies, and there is no linter. Prettier does not touch the GLSL inside template strings. Formatting commits are listed in `.git-blame-ignore-revs`. Three.js comes from a CDN, with its version pinned in the import map in `index.html`.
 
 ### Tests
 
