@@ -31,7 +31,7 @@ if (!difficulties.every((d) => DIFFICULTIES.includes(d))) {
 
 // Runs in the page. Returns the outcome of one fight.
 async function playFight({ seed, difficulty }) {
-  const { findPath } = await import('/js/enemies.js');
+  const { findPath } = await import('/js/enemies/nav.js');
   const { ray, boxes } = await import('/js/level.js');
   const { G } = window;
   const STEP = 1 / 60;

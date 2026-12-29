@@ -8,7 +8,7 @@ import { Sound } from './audio.js';
 import { FX } from './fx.js';
 import { Gun, CAP } from './gun.js';
 import { Player } from './player.js';
-import { Squad } from './enemies.js';
+import { Squad } from './enemies/squad.js';
 
 const $ = (id) => document.getElementById(id),
   TEST = new URLSearchParams(location.search).has('test');
