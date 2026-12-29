@@ -42,7 +42,7 @@ vec3 env(vec3 p, vec3 r, float b){
   if (t == tt.y) { if (r.y > 0.) { ${SKYLIGHTS.map((s) => `m += box1(q.x-(${s[0].toFixed(1)}),${s[2].toFixed(2)},w)*box1(q.z-(${s[1].toFixed(1)}),${s[3].toFixed(2)},w);`).join(' ')} } }
   else if (t == tt.z) m = ${windowRow('q.x', WINDOWS_X)} * .75;
   else if (r.x > 0. && !west && q.z > ${f(WINDOWS_Z[0] - WIN.step / 2)}) m = ${windowRow('q.z', WINDOWS_Z)} * .75;
-  else if (r.x < 0. && west) m = box1(q.z, ${f(GATE.hw)}, w) * box1(q.y, ${f(GATE.h)}, w);
+  else if (r.x < 0. && west) m = box1(q.z, ${f(GATE.hw)}, w) * box1(q.y, ${f(GATE.h)}, w) * smoothstep(0., 2. * w, q.y); // no hard cut where the floor starts
   return col + SKY * m;
 }
 vec3 dyn(vec3 P, vec3 N){ // muzzle flash and flashlight
@@ -108,8 +108,9 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.26,.07,.055), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
   } else if (k == 3) {
     float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.); if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); }
+    s *= 1. - smoothstep(.7, 2.2, fwidth(w) * 26.); // ribs thinner than a pixel would turn into dots
     h = s * .012; float ru = smoothstep(.5, .72, b.r * .6 + drip * .45 + .1 * (d.a - .5));
-    c *= .8 + .3 * b.g; c = mix(c, vec3(.17,.075,.035) * (.6 + .8 * d.g), ru); c *= .78 + .22 * s; ro = mix(.42, .95, ru); me = .4 * (1. - ru);
+    c *= .8 + .3 * b.g; c = mix(c, vec3(.17,.075,.035) * (.6 + .8 * d.g), ru); c *= .78 + .22 * s; bool roof = abs(N.y) > .5; ro = mix(roof ? .64 : .46, .95, ru); me = (roof ? .15 : .4) * (1. - ru); // the old roof is dull
     if (abs(N.y) < .5 && f.w > 2. && P.x > -20. && e < .09) { c *= .8; h = 0.; }
   } else if (k == 4) {
     bool big = f.z > .7 && f.w > .7; float pw = big ? .165 : .3; float t = f.y / pw, id = floor(t); float gap = smoothstep(.0, .05, fract(t)) * smoothstep(1., .95, fract(t));
@@ -147,8 +148,9 @@ void main(){
   float dist = length(cameraPosition - vP); vec3 B = normalize(mix(bump(vP, N, h), N, smoothstep(8., 26., dist)));
   vec3 q = vP + N * .35; L *= clamp(dot(amb(q, B), vec3(1.)) / max(dot(amb(q, N), vec3(1.)), 1e-3), .35, 1.9);
   vec3 o = c * (1. - me * .6) * (L + dyn(vP, B));
-  if (ro < .7) { vec3 R = reflect(-V, B); float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.03), c, me); F += (1. - ro) * (1. - F) * f;
-    float occ = clamp(dot(L, vec3(.33)) * 5., 0., 1.); o += F * env(vP, R, ro * ro * .9 + .004) * occ * (1. - ro * .8); }
+  if (ro < .75) { // rough surfaces reflect a blurred room: small bumps widen the blur instead of tearing the picture
+    float rg = smoothstep(.1, .4, ro), wide = rg * length(B - N); vec3 R = reflect(-V, normalize(mix(B, N, rg * .7))); float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.03), c, me); F += (1. - ro) * (1. - F) * f;
+    float occ = clamp(dot(L, vec3(.33)) * 5., 0., 1.); o += F * env(vP, R, ro * ro * .9 + .004 + wide * .5) * occ * (1. - ro * .8) * smoothstep(.75, .6, ro); }
   gl_FragColor = vec4(pack(fog(o, vP)), 1.);
 }`;
 export const VS_DYN = /* glsl */ `
