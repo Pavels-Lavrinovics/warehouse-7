@@ -65,7 +65,7 @@ export class Squad {
   reset() {
     const s = ENEMY_SPAWNS.map((p) => [Math.random(), p])
       .sort((a, b) => a[0] - b[0])
-      .slice(0, ENEMY.count)
+      .slice(0, this.G.explore ? 0 : ENEMY.count)
       .map((p) => p[1]);
     this.list = s.map((p, i) => this.make(p, i));
     this.down = 0;

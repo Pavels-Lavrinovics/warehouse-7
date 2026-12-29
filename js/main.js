@@ -44,6 +44,7 @@ const G = {
   time: 0,
   state: 'menu',
   god: false,
+  explore: false,
   opt,
   get dif() {
     return DIFFICULTY[opt.dif] || DIFFICULTY.norm;

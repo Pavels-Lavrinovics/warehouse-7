@@ -7,7 +7,9 @@ export function setupStates(G, input, test) {
     G.state = s;
     document.body.dataset.s = s;
   };
-  G.begin = async (fresh) => {
+  // explore: walk around the map without enemies; a restart keeps the mode
+  G.begin = async (fresh, explore = G.explore) => {
+    G.explore = explore;
     G.audio.start();
     G.audio.setVol(opt.vol);
     if (fresh) G.restart();
@@ -29,6 +31,11 @@ export function setupStates(G, input, test) {
     Object.assign(G, { shotsFired: 0, hits: 0, time: 0, over: 0 });
     G.inp.crouch = G.inp.adsT = false;
     G.post.first = true;
+  };
+  G.toMenu = () => {
+    G.explore = false;
+    G.restart();
+    show('menu');
   };
   // the result appears after a delay, see G.step
   G.onDeath = () => {

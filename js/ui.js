@@ -13,7 +13,11 @@ export function updateHud(G) {
   $('ammo').textContent = g.rl && !g.rl.f.done ? 'reloading' : n === 0 ? 'empty' : n;
   $('mags').textContent = `mags ${g.mags}  ${g.auto ? 'auto' : 'semi'}`;
   $('am').style.opacity = g.hud > 0 || n < 9 || g.rl ? 1 : 0.38;
-  $('left').textContent = `targets ${G.squad.list.length - G.squad.down}`;
+  const { pos, aimYaw } = G.player,
+    deg = Math.round((aimYaw * 180) / Math.PI);
+  $('left').textContent = G.explore
+    ? `explore  x ${pos.x.toFixed(1)}  z ${pos.z.toFixed(1)}  yaw ${((deg % 360) + 360) % 360}`
+    : `targets ${G.squad.list.length - G.squad.down}`;
 }
 
 export function showResult(G) {
@@ -34,7 +38,9 @@ export function showResult(G) {
 }
 
 export function setupMenus(G, onQualityChange) {
-  $('go').onclick = () => G.begin(true);
+  $('go').onclick = () => G.begin(true, false);
+  $('explore').onclick = () => G.begin(true, true);
+  $('tomenu').onclick = () => G.toMenu();
   $('res2').onclick = () => {
     G.audio.c?.resume();
     G.begin(false);

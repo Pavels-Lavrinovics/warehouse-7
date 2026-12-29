@@ -129,6 +129,7 @@ export class Player {
     mx /= l;
     mz /= l;
     this.sprinting = al && inp.sprint && mz < -0.5 && !inp.crouch && !inp.ads && !this.G.gun.busy && this.tired < 1;
+    if (this.G.explore) this.tired = 0;
     this.tired = clamp(this.tired + (this.sprinting ? dt / PLAYER.sprintTime : -dt / PLAYER.restTime), 0, 1.02);
     const { speed, noise, regen } = PLAYER;
     const sp =
