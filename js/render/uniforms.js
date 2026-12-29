@@ -88,6 +88,7 @@ export const U = {
   tLM: { value: tLM },
   tPR: { value: tPR },
   tNoise: { value: tNoise },
+  tExp: { value: null }, // exposure of the previous frame, set by Post
   uTime: { value: 0 },
   uFlashP: { value: new THREE.Vector3() },
   uFlashC: { value: new THREE.Vector3() },

@@ -1,7 +1,8 @@
 // Body-camera look: bloom, auto exposure, lens, motion blur, tone mapping, grain
 import * as THREE from 'three';
 import { IMAGE } from '../config.js';
-import { tNoise } from './uniforms.js';
+import { tNoise, U } from './uniforms.js';
+import { RANGE } from './shaders.js';
 
 const f = (x) => x.toFixed(4); // a GLSL float
 const VQ = `varying vec2 vUv; void main(){ vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }`;
@@ -24,8 +25,9 @@ export class Post {
         depthWrite: false,
       });
     this.down = M(
-      `uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; return first>.5?min(c,vec3(14.)):c; } void main(){ gl_FragColor=vec4(s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.1875,1.); }`,
-      { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } },
+      RANGE +
+        `uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; return first>.5?min(unpack(c),vec3(14.)):c; } void main(){ gl_FragColor=vec4(s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.1875,1.); }`,
+      { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 }, tExp: U.tExp },
     );
     this.up = M(
       `uniform sampler2D t, b; uniform vec2 px; void main(){ vec3 s=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.7854; s+=texture2D(t,vUv+vec2(cos(a),sin(a))*px*1.4).rgb; } gl_FragColor=vec4(mix(texture2D(b,vUv).rgb,s/8.,.62),1.); }`,
@@ -36,7 +38,8 @@ export class Post {
       { t: { value: null }, p: { value: null }, k: { value: 1 } },
     );
     this.fin = M(
-      /* glsl */ `
+      RANGE +
+        /* glsl */ `
 uniform sampler2D tC, tB, tH, tE, tNoise; uniform vec2 px, asp, vel; uniform float time, roll, ev, flash, hurt, glitch, dead;
 vec2 lens(vec2 u, float k){ vec2 p=(u-.5)*asp; float r=dot(p,p), m=dot(asp,asp)*.25; return p*(1.+k*r)/(1.+k*m)/asp+.5; }
 float h1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
@@ -46,10 +49,11 @@ void main(){
   vec2 a=lens(u,.27); vec3 e0=texture2D(tC,a).rgb; float mask=texture2D(tC,a).a;
   // motion blur from camera rotation, the weapon barely blurs
   vec2 v=(vel+vec2(-(u.y-.5),(u.x-.5))*roll)*mask; vec3 c=vec3(0.); float w=0.; float j=h1(gl_FragCoord.xy+time*60.)-.5;
-  if(dot(v,v)>1e-7){ for(int i=0;i<7;i++){ float f=(float(i)+j)/6.-.5; vec4 s=texture2D(tC,a+v*f); float g=mix(.12,1.,s.a); c+=min(s.rgb,vec3(14.))*g; w+=g; } c/=w; } else c=min(e0,vec3(14.));
-  float L=texture2D(tE,vec2(.5)).r; float ex=clamp(.27/exp(L),.16,3.4)*ev;
+  float still=1.-smoothstep(4.,16.,length(v/px));
+  if(dot(v,v)>1e-7){ for(int i=0;i<7;i++){ float f=(float(i)+j)/6.-.5; vec4 s=texture2D(tC,a+v*f); float g=mix(.12,1.,s.a); c+=min(mix(unpack(s.rgb),s.rgb,still),vec3(14.))*g; w+=g; } c/=w; } else c=min(e0,vec3(14.));
+  float ex=expo(tE)*ev;
   // the edge of the lens splits light into a spectrum; fast turns blur it away
-  vec2 ca=(a-.5)*dot(a-.5,a-.5)*${f(IMAGE.prism)}; float edge=smoothstep(1.,4.,length(ca/px)), still=1.-smoothstep(4.,16.,length(v/px));
+  vec2 ca=(a-.5)*dot(a-.5,a-.5)*${f(IMAGE.prism)}; float edge=smoothstep(1.,4.,length(ca/px));
   float soft=${f(IMAGE.blur)}*smoothstep(.35,.95,length((a-.5)*asp)); // out of focus, as a share of the picture height
   if(length(ca/px)>.3){ vec3 sp=vec3(0.), sw=vec3(0.), lim=vec3(mix(14.,2.5/ex,edge)); // the limit keeps the colours of very bright windows
     for(int i=0;i<12;i++){ float t=(float(i)+j+.5)/12.; vec3 k=clamp(1.5-abs(4.*t-vec3(3.,2.,1.)),0.,1.); float an=(float(i)+j)*2.4; vec2 o=vec2(cos(an),sin(an))*sqrt(fract(float(i)*.618+.3))*soft/asp;
@@ -77,6 +81,7 @@ void main(){
         tB: { value: null },
         tH: { value: null },
         tE: { value: null },
+        tExp: U.tExp,
         tNoise: { value: tNoise },
         px: { value: new THREE.Vector2() },
         asp: { value: new THREE.Vector2() },
@@ -125,6 +130,7 @@ void main(){
   }
   render(scene, cam, dt) {
     const { r } = this;
+    U.tExp.value = this.E[0].texture;
     r.setRenderTarget(this.main);
     r.clear();
     r.render(scene, cam);

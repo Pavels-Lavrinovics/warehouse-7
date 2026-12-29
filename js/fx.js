@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { VOLUME } from './config.js';
 import { U } from './render/uniforms.js';
-import { COMMON } from './render/shaders.js';
+import { COMMON, RANGE } from './render/shaders.js';
 import { dynMat, paint } from './render/materials.js';
 import { K, boxes, ray, hit } from './level.js';
 import { V, rand } from './util.js';
@@ -60,7 +60,9 @@ export class FX {
         if(iV.w>.5){ vec2 d=(viewMatrix*vec4(iV.xyz,0.)).xy; float l=length(d)+1e-4; d/=l; c.xy+=d*q.y*(iP.w+l)+vec2(-d.y,d.x)*q.x*iP.w; }
         else { float a=iV.x, s=sin(a), k=cos(a); c.xy+=mat2(k,s,-s,k)*q*iP.w; }
         float near=smoothstep(.12,.5,-c.z); vC=iC; vC.a*=near; if(iV.w<.5) vC.rgb*=ambAvg(iP.xyz)+dyn(iP.xyz,vec3(0.,1.,0.))*.5; gl_Position=projectionMatrix*c; }`,
-        fragmentShader: `uniform sampler2D tNoise; varying vec2 vU; varying vec4 vC; varying float vR, vS; void main(){ float r=length(vU); if(vS>.5){ float a=smoothstep(1.,.2,abs(vU.x))*smoothstep(1.,.5,abs(vU.y)); gl_FragColor=vec4(vC.rgb*a*vC.a,0.); return; }
+        fragmentShader:
+          RANGE +
+          `uniform sampler2D tNoise; varying vec2 vU; varying vec4 vC; varying float vR, vS; void main(){ float r=length(vU); if(vS>.5){ float a=smoothstep(1.,.2,abs(vU.x))*smoothstep(1.,.5,abs(vU.y)); gl_FragColor=vec4(pack(vC.rgb*a*vC.a),0.); return; }
         float n=texture2D(tNoise,vU*.13+vR).g*.7+texture2D(tNoise,vU*.31+vR*1.7).g*.3; float a=smoothstep(1.,.15,r+(n-.5)*1.1)*smoothstep(1.,.8,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a); }`,
       }),
     );
@@ -169,8 +171,10 @@ export class FX {
           side: THREE.DoubleSide,
           uniforms: { ...U, uI: { value: 0 }, uS: { value: 0 } },
           vertexShader: `attribute vec3 aU; varying vec3 vU; void main(){ vU=aU; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); ${vm ? 'gl_Position.z=gl_Position.z*.04-.96*gl_Position.w;' : ''} }`,
-          fragmentShader: `uniform sampler2D tNoise; uniform float uI,uS; varying vec3 vU; void main(){ float n=texture2D(tNoise,vU.xy*vec2(.05,.11)+uS).g; float a; if(vU.z<1.5){ float w=1.-abs(vU.x)/(.25+.75*sin(3.14*clamp(vU.y*.9+.08,0.,1.))); a=smoothstep(.0,.9,w+(n-.5)*1.3)*smoothstep(1.,.25,vU.y+(n-.5)*.9); } else { vec2 q=vec2(vU.x,vU.y*2.-1.); a=pow(max(0.,1.-length(q)),2.2)*1.2; }
-      vec3 c=mix(vec3(1.,.33,.07),vec3(1.,.82,.5),smoothstep(.2,.9,a)); gl_FragColor=vec4(c*a*a*uI,0.); }`,
+          fragmentShader:
+            RANGE +
+            `uniform sampler2D tNoise; uniform float uI,uS; varying vec3 vU; void main(){ float n=texture2D(tNoise,vU.xy*vec2(.05,.11)+uS).g; float a; if(vU.z<1.5){ float w=1.-abs(vU.x)/(.25+.75*sin(3.14*clamp(vU.y*.9+.08,0.,1.))); a=smoothstep(.0,.9,w+(n-.5)*1.3)*smoothstep(1.,.25,vU.y+(n-.5)*.9); } else { vec2 q=vec2(vU.x,vU.y*2.-1.); a=pow(max(0.,1.-length(q)),2.2)*1.2; }
+      vec3 c=mix(vec3(1.,.33,.07),vec3(1.,.82,.5),smoothstep(.2,.9,a)); gl_FragColor=vec4(pack(c*a*a*uI),0.); }`,
         }),
       );
       m.visible = false;

@@ -79,6 +79,7 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.
+- Very bright colours go through `pack()` from the `RANGE` chunk before `gl_FragColor`, otherwise antialiasing leaves stairs on window edges. `Post` restores the brightness with `unpack()` for bloom and motion blur, so a bright effect written without `pack()` glows too much.
 - `COMMON` is also used in vertex shaders, so it must not contain derivatives (`dFdx`, `dFdy`). Fragment-only helpers go into a separate chunk such as `BUMP`.
 - `Post` does bloom, auto exposure, tone mapping and gamma itself, in the `fin` shader.
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { boxes, thin, beams, cyls, panes, faces, AW, AH } from '../level.js';
 import { U } from './uniforms.js';
-import { COMMON, VS_STATIC, FS_STATIC } from './shaders.js';
+import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
 
 export function buildWorld(scene) {
@@ -148,7 +148,9 @@ export function buildWorld(scene) {
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor,
       vertexShader: `attribute float aD; varying float vD; varying vec3 vP; void main(){ vD=aD; vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform sampler2D tNoise; varying float vD; varying vec3 vP; void main(){ vec2 u=vec2(vP.x+vP.z,vP.y+vP.z*.2); float n=texture2D(tNoise,u*.4+vD).r*.6+texture2D(tNoise,u*2.).g*.4; float a=clamp(.25+vD*.45+(n-.5)*.7,.1,.93); gl_FragColor=vec4(vec3(.80,.86,.86)*4.2*a*(.75+.4*n),a); }`,
+      fragmentShader:
+        RANGE +
+        `uniform sampler2D tNoise; varying float vD; varying vec3 vP; void main(){ vec2 u=vec2(vP.x+vP.z,vP.y+vP.z*.2); float n=texture2D(tNoise,u*.4+vD).r*.6+texture2D(tNoise,u*2.).g*.4; float a=clamp(.25+vD*.45+(n-.5)*.7,.1,.93); gl_FragColor=vec4(pack(vec3(.80,.86,.86)*4.2*(.75+.4*n))*a,a); }`,
     }),
   );
   gm.frustumCulled = false;
@@ -163,8 +165,10 @@ export function buildWorld(scene) {
       depthWrite: false,
       uniforms: U,
       vertexShader: `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }`,
-      fragmentShader: `uniform sampler2D tNoise; varying vec3 vD; void main(){ vec3 d=normalize(vD); float a=atan(d.x,d.z)/6.2832; float n=texture2D(tNoise,vec2(a*3.,d.y*.8)).r; vec3 c=vec3(.87,.94,1.)*7.*(1.+2.*max(d.y,0.))/3.*(.85+.3*n)+1.2;
-      float t=texture2D(tNoise,vec2(a*8.,.3)).g*.2+texture2D(tNoise,vec2(a*34.,.6)).g*.07-.04; c=mix(c,vec3(1.1,1.25,1.2),smoothstep(t+.02,t-.02,d.y)*.72); c=mix(c,vec3(.5,.5,.46),smoothstep(0.,-.03,d.y)); gl_FragColor=vec4(c,1.); }`,
+      fragmentShader:
+        RANGE +
+        `uniform sampler2D tNoise; varying vec3 vD; void main(){ vec3 d=normalize(vD); float a=atan(d.x,d.z)/6.2832; float n=texture2D(tNoise,vec2(a*3.,d.y*.8)).r; vec3 c=vec3(.87,.94,1.)*7.*(1.+2.*max(d.y,0.))/3.*(.85+.3*n)+1.2;
+      float t=texture2D(tNoise,vec2(a*8.,.3)).g*.2+texture2D(tNoise,vec2(a*34.,.6)).g*.07-.04; c=mix(c,vec3(1.1,1.25,1.2),smoothstep(t+.02,t-.02,d.y)*.72); c=mix(c,vec3(.5,.5,.46),smoothstep(0.,-.03,d.y)); gl_FragColor=vec4(pack(c),1.); }`,
     }),
   );
   sky.frustumCulled = false;

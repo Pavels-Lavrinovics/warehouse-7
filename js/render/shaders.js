@@ -7,6 +7,16 @@ const f = (x) => x.toFixed(2); // a GLSL float
 const windowRow = (u, centers) =>
   `box1(mod(${u} - (${f(centers[0] - WIN.step / 2)}), ${f(WIN.step)}) - ${f(WIN.step / 2)}, ${f(WIN.hw)}, w) * box1(q.y - ${f((WIN.y0 + WIN.y1) / 2)}, ${f((WIN.y1 - WIN.y0) / 2)}, w)`;
 
+// Antialiasing averages samples before tone mapping, so one sample of a very bright window would turn
+// the whole pixel white and edges would look like stairs. pack() squeezes the brightness that
+// is far above white, unpack() restores it for the bloom and the motion blur. Fragment shaders only.
+export const RANGE = /* glsl */ `
+uniform sampler2D tExp;
+float expo(sampler2D t){ return clamp(.27 / exp(texture2D(t, vec2(.5)).r), .16, 3.4); }
+vec3 pack(vec3 c){ float m = max(c.r, max(c.g, c.b)), k = 1. / expo(tExp), r = 2. * k, x = m - k; return x > 0. ? c * (k + x / (1. + x / r)) / m : c; }
+vec3 unpack(vec3 c){ float m = max(c.r, max(c.g, c.b)), k = 1. / expo(tExp), r = 2. * k, x = m - k; return x > 0. ? c * max(min(k + x / max(1. - x / r, .05), 9.), m) / m : c; } // 9 is the sky
+`;
+
 // Lighting, reflections and fog. Safe in vertex and fragment shaders.
 export const COMMON = /* glsl */ `
 uniform sampler2D tNoise; uniform highp sampler3D tPR; uniform float uTime;
@@ -103,6 +113,7 @@ varying vec3 vP, vN, vC; varying vec2 vL, vK; varying vec4 vF;
 void main(){ vP = position; vN = normal; vC = aCol; vL = aLm; vF = aF; vK = aK; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 export const FS_STATIC =
   COMMON +
+  RANGE +
   BUMP +
   SURF +
   /* glsl */ `
@@ -116,7 +127,7 @@ void main(){
   vec3 o = c * (1. - me * .6) * (L + dyn(vP, B));
   if (ro < .7) { vec3 R = reflect(-V, B); float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.03), c, me); F += (1. - ro) * (1. - F) * f;
     float occ = clamp(dot(L, vec3(.33)) * 5., 0., 1.); o += F * env(vP, R, ro * ro * .9 + .004) * occ * (1. - ro * .8); }
-  gl_FragColor = vec4(fog(o, vP), 1.);
+  gl_FragColor = vec4(pack(fog(o, vP)), 1.);
 }`;
 export const VS_DYN = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aM; varying vec3 vP, vN, vC, vO; varying vec2 vM; uniform float uVM;
@@ -133,6 +144,7 @@ void main(){ mat4 m = modelMatrix;
   if (uVM > .5) gl_Position.z = gl_Position.z * .04 - .96 * gl_Position.w; }`;
 export const FS_DYN =
   COMMON +
+  RANGE +
   /* glsl */ `
 uniform float uVM, uMask; varying vec3 vP, vN, vC, vO; varying vec2 vM;
 void main(){
@@ -146,5 +158,5 @@ void main(){
   float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.035), c * 1.6 + .05, me); F += (1. - ro) * (1. - F) * f * .7; vec3 R = reflect(-V, N);
   if (ro < .85) o += F * env(vP, R, ro * ro * 1.1 + .02) * (1. - ro * .55); 
   vec3 l = normalize(uFlashP - vP), H = normalize(l + V); float d2 = dot(uFlashP - vP, uFlashP - vP); o += uFlashC * F * pow(max(dot(N, H), 0.), mix(90., 6., ro)) * (1.2 - ro) * 2. / (d2 + .25);
-  gl_FragColor = vec4(fog(o, vP), uMask);
+  gl_FragColor = vec4(pack(fog(o, vP)), uMask);
 }`;
