@@ -63,7 +63,7 @@ export class FX {
         fragmentShader:
           RANGE +
           `uniform sampler2D tNoise; varying vec2 vU; varying vec4 vC; varying float vR, vS; void main(){ float r=length(vU); if(vS>.5){ float a=smoothstep(1.,.2,abs(vU.x))*smoothstep(1.,.5,abs(vU.y)); gl_FragColor=vec4(pack(vC.rgb*a*vC.a),0.); return; }
-        float n=texture2D(tNoise,vU*.13+vR).g*.7+texture2D(tNoise,vU*.31+vR*1.7).g*.3; float a=smoothstep(1.,.15,r+(n-.5)*1.1)*smoothstep(1.,.8,r)*vC.a; gl_FragColor=vec4(vC.rgb*a,a); }`,
+        float n=texture2D(tNoise,vU*.13+vR).g*.7+texture2D(tNoise,vU*.31+vR*1.7).g*.3; float a=smoothstep(1.,.15,r+(n-.5)*1.1)*smoothstep(1.,.8,r)*vC.a; gl_FragColor=vec4(pack(vC.rgb)*a,a); }`,
       }),
     );
     pm.frustumCulled = false;
@@ -91,12 +91,14 @@ export class FX {
           `
       attribute vec4 iP, iN; attribute vec2 iK; varying vec2 vU; varying float vK, vR; varying vec3 vL;
       void main(){ vec3 n=iN.xyz, t=abs(n.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.), b=normalize(cross(n,t)); t=cross(b,n); float s=sin(iN.w),k=cos(iN.w); vec2 q=mat2(k,s,-s,k)*position.xy; vU=position.xy*2.; vK=iK.x; vR=iK.y; vec3 p=iP.xyz+n*.004+(b*q.x+t*q.y)*iP.w; vL=amb(p+n*.2,n)+dyn(p,n); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-        fragmentShader: `uniform sampler2D tNoise; varying vec2 vU; varying float vK, vR; varying vec3 vL; void main(){ float n=texture2D(tNoise,vU*.12+vR).g, r=length(vU)+(n-.5)*.9; vec3 c; float a;
+        fragmentShader:
+          RANGE +
+          `uniform sampler2D tNoise; varying vec2 vU; varying float vK, vR; varying vec3 vL; void main(){ float n=texture2D(tNoise,vU*.12+vR).g, r=length(vU)+(n-.5)*.9; vec3 c; float a;
         if(vK<.5){ float h=smoothstep(.2,.1,r), k=smoothstep(.62,.42,r), d=smoothstep(1.,.3,r); c=mix(vec3(.36,.35,.32),vec3(.46,.45,.42)*(.6+.8*n),k); c=mix(c,vec3(.02),h); a=max(k*.95,d*.35); }
         else if(vK<1.5){ float h=smoothstep(.3,.2,r), k=smoothstep(.75,.5,r); c=mix(vec3(.42,.31,.18),vec3(.012),h); a=max(h,k*.7); }
         else if(vK<2.5){ float l=length(vU); float h=smoothstep(.3,.25,l), k=smoothstep(.5,.42,l); c=mix(vec3(.4),vec3(.01),h); c=mix(vec3(.05),c,k); a=max(k,smoothstep(.95,.4,r)*.5); }
         else { a=smoothstep(.75,.5,r)*.9; c=vec3(.10,.008,.006); }
-        gl_FragColor=vec4(c*vL*a,a); }`,
+        gl_FragColor=vec4(pack(c*vL)*a,a); }`,
       }),
     );
     dm.frustumCulled = false;

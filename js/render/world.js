@@ -67,6 +67,7 @@ export function buildWorld(scene) {
     new THREE.ShaderMaterial({ vertexShader: VS_STATIC, fragmentShader: FS_STATIC, uniforms: U }),
   );
   m.frustumCulled = false;
+  m.name = 'walls and floor'; // names are used by test/gpu.mjs
   scene.add(m);
 
   // graffiti and paper: pieces of the walls drawn once more, with the same light and the picture on top
@@ -113,6 +114,7 @@ export function buildWorld(scene) {
       }),
     );
     gmesh.frustumCulled = false;
+    gmesh.name = 'graffiti and papers';
     gmesh.renderOrder = order; // after the walls, before bullet marks
     scene.add(gmesh);
   };
@@ -158,6 +160,7 @@ export function buildWorld(scene) {
   gs.push(...debris());
   const pm = new THREE.Mesh(merge(gs), worldDyn);
   pm.frustumCulled = false;
+  pm.name = 'barrels, beams, litter';
   scene.add(pm);
 
   // glass
@@ -208,6 +211,7 @@ export function buildWorld(scene) {
     }),
   );
   gm.frustumCulled = false;
+  gm.name = 'glass';
   gm.renderOrder = 2;
   scene.add(gm);
 
@@ -226,6 +230,7 @@ export function buildWorld(scene) {
     }),
   );
   sky.frustumCulled = false;
+  sky.name = 'sky';
   sky.renderOrder = -1;
   scene.add(sky);
 
@@ -248,10 +253,13 @@ export function buildWorld(scene) {
       vertexShader:
         COMMON +
         `varying vec3 vC; void main(){ vec3 s=vec3(7.,4.,7.); vec3 p=position*s+vec3(sin(uTime*.13+position.z*30.)*.4,-uTime*.03,uTime*.05+position.y); p=mod(p-cameraPosition+s*.5,s)-s*.5+cameraPosition; vec4 v=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; float z=-v.z; gl_PointSize=clamp(5.5/z,1.,5.); vC=(ambAvg(p)*.35+dyn(p,vec3(0.,1.,0.))*.2)*smoothstep(.25,.9,z)*smoothstep(3.5,2.,z)*(.3+position.x)*min(1.,5.5/z)*.55; }`,
-      fragmentShader: `varying vec3 vC; void main(){ vec2 q=gl_PointCoord-.5; gl_FragColor=vec4(vC*smoothstep(.5,.1,length(q)),0.); }`,
+      fragmentShader:
+        RANGE +
+        `varying vec3 vC; void main(){ vec2 q=gl_PointCoord-.5; gl_FragColor=vec4(pack(vC)*smoothstep(.5,.1,length(q)),0.); }`,
     }),
   );
   dust.frustumCulled = false;
+  dust.name = 'dust in the air';
   dust.renderOrder = 5;
   scene.add(dust);
 }

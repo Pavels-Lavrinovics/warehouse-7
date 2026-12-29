@@ -57,6 +57,7 @@ export class Gun {
   constructor(scene, G) {
     this.G = G;
     this.m = buildM4();
+    for (const o of [this.m.root, ...this.m.arms]) o.name = 'weapon and hands';
     scene.add(this.m.root, ...this.m.arms);
     this.sp = {
       z: new Spring(420, 27),

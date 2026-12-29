@@ -1,6 +1,8 @@
 // M4A1 and the player's hands, built in code
 import * as THREE from 'three';
 import { dynMat, paint, merge } from '../render/materials.js';
+import { RANGE } from '../render/shaders.js';
+import { U } from '../render/uniforms.js';
 import { V, lerp } from '../util.js';
 
 const BLK = 0x1b1c1e,
@@ -494,9 +496,11 @@ export function buildM4() {
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor,
       side: THREE.DoubleSide,
-      uniforms: { f: { value: V() }, r: { value: V() }, u: { value: V() } },
+      uniforms: { f: { value: V() }, r: { value: V() }, u: { value: V() }, tExp: U.tExp },
       vertexShader: `varying vec3 vP; varying vec2 vU; void main(){ vU=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; gl_Position.z=gl_Position.z*.04-.96*gl_Position.w; }`,
-      fragmentShader: `uniform vec3 f,r,u; varying vec3 vP; varying vec2 vU; void main(){ vec3 d=normalize(vP-cameraPosition); vec2 a=vec2(dot(d,r),dot(d,u))/max(dot(d,f),.01)*1000.; float w=fwidth(a.x)*.8+.2; float l=length(a); float ring=smoothstep(1.3+w,1.3,abs(l-19.)); float dot0=smoothstep(2.+w,2.,l); float tk=smoothstep(.9+w,.9,min(abs(a.x),abs(a.y)))*step(19.,l)*step(l,24.); float m=clamp(ring*.75+dot0*1.2+tk*.7,0.,1.3); gl_FragColor=vec4(vec3(5.5,.28,.16)*m+vec3(.012,.018,.02),.06); }`,
+      fragmentShader:
+        RANGE +
+        `uniform vec3 f,r,u; varying vec3 vP; varying vec2 vU; void main(){ vec3 d=normalize(vP-cameraPosition); vec2 a=vec2(dot(d,r),dot(d,u))/max(dot(d,f),.01)*1000.; float w=fwidth(a.x)*.8+.2; float l=length(a); float ring=smoothstep(1.3+w,1.3,abs(l-19.)); float dot0=smoothstep(2.+w,2.,l); float tk=smoothstep(.9+w,.9,min(abs(a.x),abs(a.y)))*step(19.,l)*step(l,24.); float m=clamp(ring*.75+dot0*1.2+tk*.7,0.,1.3); gl_FragColor=vec4(pack(vec3(5.5,.28,.16)*m+vec3(.012,.018,.02)),.06); }`,
     }),
   );
   glass.position.set(0, 0.0755, -0.088);

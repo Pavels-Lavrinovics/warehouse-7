@@ -18,6 +18,7 @@ export class Squad {
       const m = new THREE.InstancedMesh(GEO[k](), dynMat({ side: THREE.DoubleSide }), n);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
+      m.name = 'enemies';
       scene.add(m);
       return m;
     };

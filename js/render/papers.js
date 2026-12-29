@@ -1,5 +1,5 @@
 // Old notices and posters: drawn into a texture atlas, then glued onto the walls by the level shader.
-// Like graffiti, every sheet and every group of sheets is used once.
+// Every group of sheets is used once; if the same sheet hangs in two places, it is worn differently.
 import { OFFICE, DIVIDER, ROOM } from '../level.js';
 import { decalTexture, onWall } from './decals.js';
 
