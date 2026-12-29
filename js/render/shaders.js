@@ -64,6 +64,7 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
 `;
 
 const SURF = /* glsl */ `
+const float PAINT = .68; // roughness of the wall paint: .6 is glossy, .75 has no reflections
 // Dirty water running down a wall: x along the wall, d metres below the edge it comes from.
 // Streaks come in groups with clean wall between them. The noise is a regular grid, so x is bent
 // and two scales that do not line up are mixed, otherwise the streaks are evenly spaced.
@@ -101,7 +102,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c = mix(brick, pla, pl); c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
     float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
     c *= mix(vec3(1.), vec3(.42,.39,.34), top * .85); c = mix(c, c * vec3(.62,.42,.27), sill * .9); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
-    h = pl * (.016 - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g; ro = mix(.95, .6, pl * step(v, 1.7));
+    h = pl * (.016 - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g; ro = mix(.95, PAINT, pl * step(v, 1.7));
   } else if (k == 2) {
     c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
