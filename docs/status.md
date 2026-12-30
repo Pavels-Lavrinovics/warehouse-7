@@ -20,7 +20,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 - **Crates** have whole boards only, with thin soft gaps. No broken boards, no thick black lines.
 - **Cardboard** tears only where tape was: on the seam of the lid or under the end of the tape, and only on some of the boxes.
 - **Concrete is made in code.** A photo texture was tried on the floor and looked worse, like a carpet of even grain.
-- **Water on the floor:** few puddles; wet concrete is clearly darker than dry concrete.
+- **Water on the floor** gathers where rain gets in: under the skylights, by the gate and under windows with broken glass, plus a few leaks in the roof (`rained()` in `shaders.js`). The more glass is missing, the bigger the puddle, and no two are alike. Below two windows of the east hall the wind made one large flood (`STORM`). Elsewhere the floor is dry; wet concrete is clearly darker than dry concrete.
 - **Forklift tyre marks** are removed for now, because they ran into columns and barriers. They will be drawn again later.
 - **Wall paint** is slightly matte, not mirror-like.
 - **The wind** sound stays as it is.
@@ -39,7 +39,8 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 2. Weapon and hands.
 3. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 4. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
-5. New features, first a hostage.
+5. Another footstep sound in puddles. The author has recordings of steps, which must be cut into single steps first.
+6. New features, first a hostage.
 
 Ideas that were offered but not decided: an "Ultra" quality with 1440 lines.
 

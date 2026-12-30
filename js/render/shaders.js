@@ -1,6 +1,6 @@
 // GLSL for the level and for moving objects
 import { IMAGE } from '../config.js';
-import { PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
+import { panes, PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
 
 const f = (x) => x.toFixed(2); // a GLSL float
 // 1 between the sides of the windows of a wall, u runs along it
@@ -9,6 +9,29 @@ const sillRow = (u, centers) =>
 // the same, only at the height of the windows
 const windowRow = (u, centers) =>
   `${sillRow(u, centers)} * box1(q.y - ${f((WIN.y0 + WIN.y1) / 2)}, ${f((WIN.y1 - WIN.y0) / 2)}, w)`;
+
+// How much rain gets in through every window of a wall: from .3 with all the glass in place to 1.5
+const PANES = 12; // in one window
+const rain = (centers, axis, wall) => {
+  const o = axis === 'x' ? 0 : 2,
+    kept = (c) => panes.filter((p) => p.axis === axis && p.c[2 - o] * wall > 0 && Math.abs(p.c[o] - c) < WIN.hw).length;
+  const list = centers.map((c) => f(Math.min(1.5, 0.3 + 0.3 * (PANES - kept(c)))));
+  return `float[${list.length}](${list.join()})`;
+};
+// the wind blew through two windows next to each other and flooded the floor along the wall
+// and further into the hall: x, z, half width, half length
+const STORM = [
+  [5.4, 12.6, 2.9, 1.2],
+  [7.4, 10.4, 0.9, 1.7],
+];
+// the roof leaks here: x, z, radius
+const LEAKS = [
+  [-5.8, -2.3, 1.3],
+  [-16.2, 9.3, 1.7],
+  [8.9, -7.4, 1.1],
+  [17.3, -11, 1.6],
+  [-1.9, -7.7, 1],
+];
 
 // Antialiasing averages samples before tone mapping, so one sample of a very bright window would turn
 // the whole pixel white and edges would look like stairs. pack() squeezes the brightness that
@@ -191,6 +214,20 @@ void carton(vec3 N, vec4 f, float sd, float face, vec4 b, vec4 d, inout vec3 c, 
 float cracks(vec2 u){ vec2 i = floor(u), q = u - i; float d1 = 9., d2 = 9.;
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), n = i + g; float e = length(g + vec2(hash(n), hash(n + 37.)) - q); if (e < d1) { d2 = d1; d1 = e; } else d2 = min(d2, e); }
   return d2 - d1; }
+// Where rain gets in, 0 to 1: skylights, windows with broken glass, the gate, a few holes in the roof
+float beside(float along, float first, float away, float rain){ float x = along - first, i = floor(x / ${f(WIN.step)} + .5);
+  x += 1.2 * (hash(vec2(i, first)) - .5) - ${f(WIN.step)} * i; // not right in the middle of the window
+  return rain * smoothstep(${f(WIN.hw + 0.3)}, ${f(WIN.hw - 1)}, abs(x) * (1.4 - .3 * rain)) * smoothstep(1. + 2.6 * rain, 1.5 * rain, away); }
+float rained(vec2 u, float n){
+  float s = u.x < ${f(-ROOM.x)} ? 1. : smoothstep(4.5, .5, u.x + ${f(ROOM.x)} + 2. * n) * smoothstep(${f(GATE.hw + 0.8)}, ${f(GATE.hw - 0.8)}, abs(u.y));
+  ${SKYLIGHTS.map((k) => `s = max(s, smoothstep(1.3, -.5, length(max(abs(u - vec2(${f(k[0])}, ${f(k[1])})) - vec2(${f(k[2])}, ${f(k[3])}), 0.)) + 1.6 * n));`).join('\n  ')}
+  int i = clamp(int(floor((u.x - (${f(WINDOWS_X[0])})) / ${f(WIN.step)} + .5)), 0, ${WINDOWS_X.length - 1}), k = clamp(int(floor((u.y - (${f(WINDOWS_Z[0])})) / ${f(WIN.step)} + .5)), 0, ${WINDOWS_Z.length - 1});
+  float north = ${rain(WINDOWS_X, 'x', -1)}[i], south = ${rain(WINDOWS_X, 'x', 1)}[i], east = ${rain(WINDOWS_Z, 'z', 1)}[k];
+  s = max(s, beside(u.x + n, ${f(WINDOWS_X[0])}, ${f(ROOM.z)} - abs(u.y) + 2.5 * n, u.y < 0. ? north : south));
+  if (u.y > ${f(WINDOWS_Z[0] - WIN.step / 2)}) s = max(s, beside(u.y + n, ${f(WINDOWS_Z[0])}, ${f(ROOM.x)} - u.x + 2.5 * n, east));
+  ${LEAKS.map(([x, z, q]) => `s = max(s, smoothstep(${f(q)}, ${f(q * 0.4)}, length(u - vec2(${f(x)}, ${f(z)})) + n));`).join('\n  ')}
+  ${STORM.map((k) => `s = max(s, 1.5 * smoothstep(1.7, 0., length(max(abs(u - vec2(${f(k[0])}, ${f(k[1])})) - vec2(${f(k[2])}, ${f(k[3])}), 0.)) + 2. * n));`).join('\n  ')}
+  return s; }
 void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out float h){
   vec2 u = P.xz; float px = max(length(fwidth(u)), .0004); vec4 m = wild(u * 4.3 + 11.), g = wild(u * 17. + 3.); // m and g show only close up
   // cement with sand: cloudy, with grains and pores
@@ -208,8 +245,8 @@ void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out floa
   // oil, dust along the walls
   float oil = smoothstep(.66, .72, texture(tNoise, u * .083 + .4).g * .8 + .2 * d.g); c = mix(c, c * vec3(.4, .37, .33), oil * .8);
   float wall = min(min(${f(ROOM.x)} - abs(u.x), ${f(ROOM.z)} - abs(u.y)), abs(u.x - (${f(DIVIDER.x)})) - ${f(DIVIDER.hw)}), dust = smoothstep(.9, .05, wall + 1.2 * (b.r - .5) + .4 * (d.g - .5));
-  // water stands in the lowest places and soaks into the concrete around them: wet concrete is dark but hardly shines
-  float low = a.r * .75 + b.g * .3, wet = smoothstep(.575, .635, low + .05 * (d.g - .5) + .02 * (m.g - .5)), film = smoothstep(.67, .72, low), pud = smoothstep(.715, .74, low);
+  // rain water stands in the lowest places and soaks into the concrete around them: wet concrete is dark but hardly shines
+  float low = .3 * a.r + .5 * b.g + .2 * d.g - .17 + .35 * rained(u, b.r - .5), wet = smoothstep(.575, .635, low + .05 * (d.g - .5) + .02 * (m.g - .5)), film = smoothstep(.67, .72, low), pud = smoothstep(.715, .74, low);
   dust = max(dust * .75, smoothstep(.56, .8, d.g * .7 + m.g * .3) * .4) * (1. - wet); c = mix(c, vec3(.25, .235, .205) * (.75 + .5 * g.g), dust * .6);
   c *= mix(vec3(1.), vec3(.35, .338, .32), wet); ro = mix(mix(.75, .62, oil), .6, wet); ro = mix(ro, .32, film); ro = mix(ro, .03, pud);
   float near = smoothstep(.006, .0015, px);
