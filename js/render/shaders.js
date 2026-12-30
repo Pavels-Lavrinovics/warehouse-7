@@ -134,6 +134,58 @@ void crate(vec3 N, vec4 f, float sd, vec4 b, inout vec3 c, inout float h){
   // the height must not jump at the joints: bump() works on 2 x 2 pixels and would draw black dots there
   float near = smoothstep(.0045, .0012, px), side = over > 0. ? min(d, over) : d;
   h = smoothstep(0., max(.012, 5. * px), side) * (.0018 + .0012 * near * gr); }
+// One face of a cardboard box. b and d are the large and the middle noise. The lid is two flaps with tape
+// over the seam; the tape hangs down a little on the two sides where the seam ends.
+void carton(vec3 N, vec4 f, float sd, float face, vec4 b, vec4 d, inout vec3 c, inout float ro, out float h){
+  vec2 p = f.xy, s = f.zw, mid = s * .5, e = min(p, s - p); float px = max(length(fwidth(p)), .0004), near = smoothstep(.004, .001, px);
+  bool lid = abs(N.y) > .5, alongX = hash(vec2(sd, 1.)) < .5, end = !lid && (abs(N.x) > .5) == alongX;
+  float r1 = hash(vec2(sd, 2.)), r2 = hash(vec2(sd, 3.)), r3 = hash(vec2(face, 4.)), r4 = hash(vec2(face, 5.));
+  vec4 m = wild(p * 4.3 + face * 3.1); float fib = texture(tNoise, p * vec2(9., 2.3) + face).r;
+  // paper: every box has its own shade, old ones are grey and dark
+  vec3 grey = vec3(dot(c, vec3(.3, .5, .2))) * vec3(1.05, 1., .9); c = mix(c, grey, .25 * r2) * vec3(1.06, 1., .9) * (.78 + .4 * r1);
+  c *= .8 + .2 * b.g + .16 * (d.g - .5) + .16 * (m.g - .5) + .14 * (fib - .5) + .1 * (m.a - .5) + .1;
+  // the waves inside the board show through
+  float flute = sin((lid && alongX ? p.y : p.x) * 785.) * smoothstep(.0028, .0009, px); c *= 1. + .035 * flute * (.4 + m.r);
+  h = .024 * b.r + .007 * d.r + near * (.0006 * m.g + .00006 * flute);
+  // crushed corners with a fold across
+  vec2 cn = step(mid, p); float cr = hash(cn + face * 3.), size = .03 + .17 * cr * cr; vec2 lean = .7 + .6 * vec2(hash(cn + face + 7.), hash(cn + face + 9.));
+  float fold = dot(e, lean) - size + .05 * (d.g - .5) + .012 * (m.g - .5), in1 = smoothstep(.006 + px, -.006 - px, fold);
+  c *= 1. - .16 * in1 * (.5 + m.r); c *= 1. + .28 * smoothstep(.004 + px, 0., abs(fold)) * min(1., .004 / px + .2) * smoothstep(.35, .6, m.r + .2 * cr);
+  h -= .1 * max(-fold, 0.) * in1;
+  // soft creases across the board
+  float bend = abs(dot(p - mid * (.6 + .8 * r3), normalize(vec2(r4 - .5, .25 + r3))) + .09 * (b.g - .5) + .02 * (d.g - .5)), crease = smoothstep(.009 + px, 0., bend) * smoothstep(.45, .62, b.r * .5 + d.g * .5) * step(.4, r3);
+  c *= 1. + .13 * crease; h -= .0016 * crease * near;
+  // edges are rubbed down to pale fibre
+  float ed = min(e.x, e.y), rub = smoothstep(.013, .001, ed + .012 * (m.g - .5)) * smoothstep(.4, .62, d.g * .6 + m.r * .4); c = mix(c, c * 1.25 + .006, rub * .5);
+  // water: a dark foot or a stain, with the sharp brown line it leaves when it dries
+  float lev = lid ? .57 - (b.g * .75 + d.g * .25) : p.y - s.y * (.55 * r1 - .12) - .3 * (b.g - .5) - .08 * (d.g - .5);
+  float wet = step(.65, r2) * smoothstep(.012 + px, -.012, lev), tide = step(.65, r2) * smoothstep(.014 + px, 0., abs(lev)) * (.5 + .5 * d.r); c *= mix(vec3(1.), vec3(.66,.58,.48), wet * .75); c *= 1. - .3 * tide;
+  if (!lid) { c *= mix(vec3(.6,.57,.53), vec3(1.), smoothstep(-.02, .16, p.y + .12 * (d.g - .5)));
+    // the glued joint of the board, a hole for the hand
+    if (r3 < .4) { float j = p.x - .036 - .003 * (m.r - .5); c *= 1. - .4 * smoothstep(.0015 + px, 0., abs(j)) * min(1., .0025 / px); h += .0012 * smoothstep(.002 + px, -.002 - px, j); }
+    if (end && r1 > .6 && s.y > .5) { vec2 q = vec2(max(abs(p.x - mid.x) - .035, 0.), p.y - s.y * (.66 + .14 * r4)); float hole = length(q) - .016 - .003 * (m.g - .5); c *= 1. + .25 * smoothstep(.005, .001, abs(hole - .003)); c *= mix(.09, 1., smoothstep(-.001 - px, .001 + px, hole)); } }
+  float torn = 0.;
+  // seam and tape: q across, l along or down from the edge
+  if (lid || end) { float q = lid && alongX ? p.y - mid.y : p.x - mid.x, l = lid ? (alongX ? p.x : p.y) : s.y - p.y, opened = step(.85, hash(vec2(sd, 6.)));
+    q += .004 * (d.r - .5);
+    if (lid) { float gw = mix(.0012, .006, opened) * (.5 + b.g); c *= mix(1., .22, smoothstep(gw + .001 + px, gw, abs(q)) * min(1., 2. * gw / px + .15)); h -= .004 * smoothstep(.03, 0., abs(q)) * (.4 + opened); }
+    float w = .024 + .012 * hash(vec2(sd, 7.)), tq = q + (hash(vec2(sd, 8.)) - .5) * (lid ? .03 * (l - .4) : .012), tail = lid ? 1. : .06 + .1 * r3 + .02 * (texture(tNoise, vec2(q * 5., face)).g - .5) - l;
+    float peel = lid ? smoothstep(.72, .74, d.g * .5 + b.r * .5) : 0.;
+    // tape pulled off in a hurry takes the top layer of paper with it: one spot on some of the boxes
+    float at = lid ? (alongX ? s.x : s.y) * (.15 + .7 * r3) : .07 + .1 * r3, reach = lid ? .08 + .12 * r4 : .05 + .05 * r4;
+    torn = step(.45, hash(vec2(sd, 10.))) * step(lid ? .25 : .5, hash(vec2(face, 12.)));
+    torn *= smoothstep(0., .05 + 12. * px, 1. - length(vec2(tq / (w * 1.4), (l - at) / reach)) + 1.1 * (m.g - .5) + .6 * (d.g - .5));
+    c = mix(c, c * (1.42 + .16 * sin(p.x * 785.) * near), torn); h -= .0012 * torn; peel = max(peel, torn);
+    float tape = smoothstep(px + .0005, -px - .0005, abs(tq) - w) * smoothstep(-px - .0005, px + .0005, tail) * (1. - peel) * (1. - opened);
+    // where the tape was pulled off the paper is pale
+    c = mix(c, c * 1.14, opened * smoothstep(.003, -.003, abs(tq) - w) * smoothstep(-.004, .004, tail) * smoothstep(.4, .55, m.g * .5 + d.g * .5) * .7);
+    bool clear = hash(vec2(sd, 9.)) < .5; float wr = texture(tNoise, vec2(tq * 7., l * 1.1) + face).g, air = smoothstep(.5, .66, wr * .6 + m.r * .4);
+    vec3 tc = clear ? c * vec3(1.25, 1.12, .8) : vec3(.17, .085, .035) * (.8 + .4 * wr); tc = mix(tc, tc * 1.35 + .01, air * .6);
+    tc *= 1. - .3 * smoothstep(.004 + px, 0., abs(abs(tq) - w)); // dirt sticks to the edges
+    c = mix(c, tc, tape); ro = mix(ro, .42 + .2 * m.g, tape); h = mix(h, h + .0008 + .0012 * wr * near, tape); }
+  // dust lies on the lids, thinner where somebody took hold of the box
+  if (lid) { float du = (.12 + .3 * r1) * smoothstep(.2, .6, b.g * .5 + d.r * .35 + m.g * .25) * (1. - .7 * torn); c = mix(c, vec3(.23,.215,.19) * (.8 + .4 * m.g), du); ro = mix(ro, .9, du * 1.2); }
+}
 // The concrete floor. a, b and d are noises from large to small.
 // distance from a net of cracks, in cells: the border between the nearest two of random points
 float cracks(vec2 u){ vec2 i = floor(u), q = u - i; float d1 = 9., d2 = 9.;
@@ -168,6 +220,9 @@ void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out floa
   h = (.0012 * d.g + near * (.0007 * m.g + .00025 * g.g - .0006 * pore) - .0012 * worn - .002 * max(cut, line) * near) * (1. - .85 * wet); }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
+  float face = 0.;
+  if (k == 7) { // rounded for hash(), see crate(); every side of a box has its own noise
+    sd = floor(sd * 1e3 + .5) / 1e3; face = floor(fract(sd * 7.13 + dot(floor(N + .5), vec3(.137, .291, .473))) * 97.) * .173; u += face * 5.3; }
   vec4 a = texture(tNoise, u * .055), b = wild(u * .23 + .3), d = wild(u * 1.3 + 5.); float v = u.y; vec2 e2 = min(f.xy, f.zw - f.xy); float e = min(e2.x, e2.y);
   ro = .9; me = 0.; h = 0.;
   if (k == 0) {
@@ -224,7 +279,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
     float pe = smoothstep(.7, .72, b.r * .8 + d.g * .2); c = mix(c, vec3(.36,.33,.29), pe); c = mix(c, c * vec3(.62,.70,.62), smoothstep(1.32, 1.30, v)); h = -.003 * pe;
   } else if (k == 7) {
-    c *= .75 + .3 * b.g; c *= 1. - .35 * smoothstep(.006, .002, abs(f.x - f.z * .5)); c = mix(c, vec3(.42,.36,.25), .5 * step(abs(f.x - f.z * .5), .03) * step(.5, abs(N.y) + step(f.w - .1, f.y))); c *= .8 + .2 * smoothstep(0., .03, e);
+    carton(N, f, sd, face, b, d, c, ro, h);
   } else { c *= .7 + .5 * b.g; ro = .7; }
 #ifdef PAPER
   if (k != 1) c = mix(c, spray.rgb * (.65 + .35 * b.g + .2 * d.g), spray.a);

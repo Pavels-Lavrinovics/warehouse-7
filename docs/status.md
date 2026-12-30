@@ -18,6 +18,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 - **Graffiti: only the author's own**, drawn in Figma. No generated tags, nothing in English. Tags sit in groups and partly cover each other. The pentagram is on the office floor.
 - **Languages.** Marks and papers of the warehouse itself are in Latvian; private notices and posters are in Russian; the interface is in English.
 - **Crates** have whole boards only, with thin soft gaps. No broken boards, no thick black lines.
+- **Cardboard** tears only where tape was: on the seam of the lid or under the end of the tape, and only on some of the boxes.
 - **Concrete is made in code.** A photo texture was tried on the floor and looked worse, like a carpet of even grain.
 - **Wall paint** is slightly matte, not mirror-like.
 - **The wind** sound stays as it is.
@@ -28,11 +29,11 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 1. Picture: haze removed, halo around windows, less grain, colour fringes and soft focus towards the edges, dark lens corners, colder and greyer colours, deeper shadows.
 2. Surfaces: irregular water streaks, no repeating noise, no torn reflections, close-up detail on walls and shelves.
 3. Graffiti, old notices, litter on the floor, explore mode.
-4. Texture rework: wooden crates, concrete floor.
+4. Texture rework: wooden crates, concrete floor, cardboard boxes.
 
 ## Next
 
-1. Texture rework, one kind of object at a time: cardboard boxes, barrels, forklift. They are still almost flat colour.
+1. Texture rework, one kind of object at a time: barrels, forklift. They are still almost flat colour.
 2. Weapon and hands.
 3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
 4. New features, first a hostage.

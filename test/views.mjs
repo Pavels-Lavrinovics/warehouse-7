@@ -8,6 +8,9 @@ export const VIEWS = {
   crates: [2.2, 7.4, -2.3, -0.1],
   careful: [-8.2, 9.6, -2.4, -0.1],
   racks: [3.5, -4, 0.1, 0],
+  cartons: [3.5, -9.6, 1.4, 0.05], // cardboard boxes on the racks
+  carton: [2.75, -9.2, 1.5, -0.35], // the same, close up
+  lids: [15.5, -11.9, -0.1, -0.75], // a box on the office floor from above
   container: [-17, -9, -0.6, -0.3],
   wall: [-10, 4, -1.57, 0.1],
   graffiti: [-9.5, 2.5, -1.57, 0],
