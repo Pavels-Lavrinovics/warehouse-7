@@ -23,7 +23,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 - **Water on the floor** gathers where rain gets in: under the skylights, by the gate and under windows with broken glass, plus a few leaks in the roof (`rained()` in `shaders.js`). The more glass is missing, the bigger the puddle, and no two are alike. Below two windows of the east hall the wind made one large flood (`STORM`). Elsewhere the floor is dry; wet concrete is clearly darker than dry concrete.
 - **Forklift tyre marks** are removed for now, because they ran into columns and barriers. They will be drawn again later.
 - **Wall paint** is slightly matte, not mirror-like.
-- **The wind** sound stays as it is.
+- **The wind** keeps its sound, but 40% quieter than it was at first (`VOLUME.wind`).
 - The dust floating in the air is liked; keep it.
 
 ## Done
@@ -32,6 +32,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 2. Surfaces: irregular water streaks, no repeating noise, no torn reflections, close-up detail on walls and shelves.
 3. Graffiti, old notices, litter on the floor, explore mode.
 4. Texture rework: wooden crates, concrete floor, cardboard boxes.
+5. Recorded footsteps on concrete and in puddles, for the player and the enemies.
 
 ## Next
 
@@ -39,7 +40,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 2. Weapon and hands.
 3. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 4. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
-5. Another footstep sound in puddles. The author has recordings of steps, which must be cut into single steps first.
+5. More recorded sounds from the author: reload, M4 shot, casings, impacts, bullets passing by. The recordings are previews from Soundstripe: before anything is published, replace them with licensed downloads and check that the licence covers a public game and a public repository.
 6. New features, first a hostage.
 
 Ideas that were offered but not decided: an "Ultra" quality with 1440 lines.

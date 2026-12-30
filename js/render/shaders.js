@@ -228,6 +228,8 @@ float rained(vec2 u, float n){
   ${LEAKS.map(([x, z, q]) => `s = max(s, smoothstep(${f(q)}, ${f(q * 0.4)}, length(u - vec2(${f(x)}, ${f(z)})) + n));`).join('\n  ')}
   ${STORM.map((k) => `s = max(s, 1.5 * smoothstep(1.7, 0., length(max(abs(u - vec2(${f(k[0])}, ${f(k[1])})) - vec2(${f(k[2])}, ${f(k[3])}), 0.)) + 2. * n));`).join('\n  ')}
   return s; }
+// how high water stands, from the three noises of surf(); above PUDDLE it is a puddle. Also drawn into a map for the sounds.
+float water(vec2 u, vec4 a, vec4 b, vec4 d){ return .3 * a.r + .5 * b.g + .2 * d.g - .17 + .35 * rained(u, b.r - .5); }
 void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out float h){
   vec2 u = P.xz; float px = max(length(fwidth(u)), .0004); vec4 m = wild(u * 4.3 + 11.), g = wild(u * 17. + 3.); // m and g show only close up
   // cement with sand: cloudy, with grains and pores
@@ -246,7 +248,7 @@ void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out floa
   float oil = smoothstep(.66, .72, texture(tNoise, u * .083 + .4).g * .8 + .2 * d.g); c = mix(c, c * vec3(.4, .37, .33), oil * .8);
   float wall = min(min(${f(ROOM.x)} - abs(u.x), ${f(ROOM.z)} - abs(u.y)), abs(u.x - (${f(DIVIDER.x)})) - ${f(DIVIDER.hw)}), dust = smoothstep(.9, .05, wall + 1.2 * (b.r - .5) + .4 * (d.g - .5));
   // rain water stands in the lowest places and soaks into the concrete around them: wet concrete is dark but hardly shines
-  float low = .3 * a.r + .5 * b.g + .2 * d.g - .17 + .35 * rained(u, b.r - .5), wet = smoothstep(.575, .635, low + .05 * (d.g - .5) + .02 * (m.g - .5)), film = smoothstep(.67, .72, low), pud = smoothstep(.715, .74, low);
+  float low = water(u, a, b, d), wet = smoothstep(.575, .635, low + .05 * (d.g - .5) + .02 * (m.g - .5)), film = smoothstep(.67, .72, low), pud = smoothstep(.715, .74, low);
   dust = max(dust * .75, smoothstep(.56, .8, d.g * .7 + m.g * .3) * .4) * (1. - wet); c = mix(c, vec3(.25, .235, .205) * (.75 + .5 * g.g), dust * .6);
   c *= mix(vec3(1.), vec3(.35, .338, .32), wet); ro = mix(mix(.75, .62, oil), .6, wet); ro = mix(ro, .32, film); ro = mix(ro, .03, pud);
   float near = smoothstep(.006, .0015, px);
@@ -359,6 +361,14 @@ void main(){
     float occ = clamp(dot(L, vec3(.33)) * 5., 0., 1.); o += F * env(vP, R, ro * ro * .9 + .004 + wide * .5) * occ * (1. - ro * .8) * smoothstep(.75, .6, ro); }
   gl_FragColor = vec4(pack(fog(o, vP)), 1.);
 }`;
+// The floor from above, white where water stands, see puddles.js
+export const VS_WATER = /* glsl */ `varying vec2 vU; void main(){ vU = position.xy * vec2(${f(ROOM.x)}, ${f(ROOM.z)}); gl_Position = vec4(position.xy, 0., 1.); }`;
+export const FS_WATER =
+  COMMON +
+  SURF +
+  /* glsl */ `
+varying vec2 vU;
+void main(){ gl_FragColor = vec4(step(.7, water(vU, texture(tNoise, vU * .055), wild(vU * .23 + .3), wild(vU * 1.3 + 5.)))); }`;
 export const VS_DYN = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aM; varying vec3 vP, vN, vC, vO; varying vec2 vM; uniform float uVM;
 void main(){ mat4 m = modelMatrix;

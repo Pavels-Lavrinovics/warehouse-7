@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 test/golden-actual/
 test/golden/*.png
+# Recordings, kept out until their licence allows a public repository (docs/status.md)
+sounds/

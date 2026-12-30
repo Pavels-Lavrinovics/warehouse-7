@@ -148,7 +148,7 @@ export class Player {
     if (gr) {
       if (this.vy < -2) {
         this.landed = 0.06;
-        audio.play('step', { g: 0.7 });
+        audio.play(this.G.inPuddle(this.pos) ? 'puddle' : 'step', { g: 0.7 });
       }
       this.vy = 0;
       this.pos.y = damp(this.pos.y, f, 16, dt);
@@ -177,7 +177,7 @@ export class Player {
       this.stepPh = ph;
       if (v > 0.4) {
         const loud = this.sprinting ? VOLUME.stepSprint : lerp(VOLUME.stepWalk, VOLUME.stepCrouch, this.crouch);
-        audio.play('step', { g: loud * VOLUME.step, wet: 0.25 });
+        audio.play(this.G.inPuddle(this.pos) ? 'puddle' : 'step', { g: loud * VOLUME.step, wet: 0.25 });
         this.G.noise(this.pos, this.sprinting ? noise.sprint : this.crouch > 0.5 ? noise.crouch : noise.walk);
       }
     }

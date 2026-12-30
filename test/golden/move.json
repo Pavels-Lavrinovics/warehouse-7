@@ -98,7 +98,7 @@
     "step at 16.97982 0 -10.478919 g=0.70192 occl=true wet=0.5",
     "step at 16.768611 0 8.389647 g=0.741216 occl=true wet=0.5",
     "step at 12.722314 0 -8.633057 g=0.746087 occl=true wet=0.5",
-    "step at 2.688839 0 6.968884 g=0.741216 occl=true wet=0.5",
+    "puddle at 2.688839 0 6.968884 g=0.741216 occl=true wet=0.5",
     "step g=0.7",
     "step at -6.84213 0 -3.01065 g=0.752632 occl=false wet=0.5",
     "step at -15.063254 0 -7.784186 g=0.665929 occl=false wet=0.5",

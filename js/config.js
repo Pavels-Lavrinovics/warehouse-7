@@ -70,7 +70,7 @@ export const DIFFICULTY = {
 // The limiter in audio.js squeezes loud sounds: doubling a shot adds less than 1 dB,
 // and a quieter wind makes everything quiet a little louder.
 export const VOLUME = {
-  wind: 0.35,
+  wind: 0.21,
   step: 0.45, // the player's footsteps, times one of the next three
   stepSprint: 1,
   stepWalk: 0.55,

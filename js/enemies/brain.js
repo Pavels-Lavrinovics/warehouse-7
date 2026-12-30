@@ -312,7 +312,12 @@ export function brain(squad, e, dt) {
   if (s !== e.stepS) {
     e.stepS = s;
     if (v > 0.4)
-      squad.G.audio.play('step', { pos: e.pos, g: VOLUME.enemyStep + v * 0.22, wet: 0.5, occl: !clear(eye(e), p.eye) });
+      squad.G.audio.play(squad.G.inPuddle(e.pos) ? 'puddle' : 'step', {
+        pos: e.pos,
+        g: VOLUME.enemyStep + v * 0.22,
+        wet: 0.5,
+        occl: !clear(eye(e), p.eye),
+      });
   }
 }
 

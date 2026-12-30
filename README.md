@@ -25,14 +25,14 @@ A mouse is recommended.
 
 ## How it works
 
-There are no model, texture or sound files. Everything is generated in code, including the wear on the walls and the old notices. The graffiti are the author's own vector drawings.
+There are no model or texture files. Everything you see is generated in code, including the wear on the walls and the old notices. The graffiti are the author's own vector drawings.
 
 - **Light:** diffuse light with several bounces is baked offline by `bake.mjs` into a lightmap and a grid of volume probes, stored in `js/lightdata.js`.
 - **Image:** lens distortion, colour fringes, auto exposure, bloom, motion blur, sharpening, grain and signal glitches run as post-processing.
 - **Weapon:** 800 rounds per minute, a moving bolt, ejected casings, separate reloads for an empty and a partly full magazine, and a sight whose reticle shows where the bullet goes.
 - **Bullets:** they pass through thin boards, cardboard and partitions.
 - **Enemies:** A* navigation, sight and hearing, cover selection, suppression, and a ragdoll fall.
-- **Sound:** synthesised with Web Audio at start-up.
+- **Sound:** synthesised with Web Audio at start-up, except for the recorded footsteps.
 
 ## Run locally
 

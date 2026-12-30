@@ -1,6 +1,9 @@
-// All sound is synthesised at start-up, there are no audio files
+// Sound is synthesised at start-up. Recordings from sounds/ replace some of it as soon as they are loaded.
 import { VOLUME } from './config.js';
 import { SKYLIGHTS } from './level.js';
+
+// number of recordings: sounds/step-1.wav and so on, cut with tools/cut-sound.py
+const RECORDED = { step: 10, puddle: 6 };
 
 const N = () => Math.random() * 2 - 1;
 export class Sound {
@@ -250,6 +253,19 @@ export class Sound {
     wg.connect(this.bus);
     w.start();
     this.nextDrip = 1;
+    for (const name in RECORDED) this.load(name, RECORDED[name]);
+  }
+  async load(name, count) {
+    const get = async (_, i) => {
+      const r = await fetch(new URL(`../sounds/${name}-${i + 1}.wav`, import.meta.url));
+      if (!r.ok) throw new Error(`${r.url}: ${r.status}`);
+      return this.c.decodeAudioData(await r.arrayBuffer());
+    };
+    try {
+      this.b[name] = await Promise.all(Array.from({ length: count }, get));
+    } catch (e) {
+      console.warn('The synthesised sound stays:', e);
+    }
   }
   setVol(v) {
     this.vol = v;
@@ -259,7 +275,7 @@ export class Sound {
   play(name, { g = 1, pos = null, rate = 1, wet = 0.3, occl = false, delay = 0 } = {}) {
     if (!this.on || this.c.state !== 'running') return;
     const c = this.c,
-      L = this.b[name],
+      L = this.b[name] ?? this.b.step, // a puddle sounds like a dry step until its recording is loaded
       s = c.createBufferSource();
     s.buffer = L[(Math.random() * L.length) | 0];
     s.playbackRate.value = rate * (1 + N() * 0.035);

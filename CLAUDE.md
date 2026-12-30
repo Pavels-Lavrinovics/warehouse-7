@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Warehouse 7 is a bodycam-style browser FPS built on Three.js. It is plain ES modules with no build step and no asset files: models, textures and sounds are all generated in code. The hosted version is deployed by GitHub Pages from `main`, so every push to `main` goes live.
+Warehouse 7 is a bodycam-style browser FPS built on Three.js. It is plain ES modules with no build step. Models, textures and most sounds are generated in code; the only asset files are the recordings in `sounds/`. The hosted version is deployed by GitHub Pages from `main`, so every push to `main` goes live.
 
 **Start with [docs/status.md](docs/status.md)**: the goal, what the author has decided, what is done and what is next.
 
@@ -109,6 +109,12 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - `h` must be continuous: the bump comes from its derivatives, and a jump becomes a bright or dark line.
 - Fade fine detail out with distance (`px`, the size of a pixel on the surface), otherwise it flickers.
 - Skip expensive parts where they are not visible, as `ground()` does with cracks.
+
+### Sound
+
+- `js/audio.js` synthesises every sound at start-up; recordings listed in `RECORDED` replace some of them once loaded, and if they fail to load the synthesised sound stays.
+- Cut recordings with `tools/cut-sound.py` (macOS). Remove any echo in them: the game adds the reverb of the hall itself.
+- `G.inPuddle(pos)` (`js/render/puddles.js`) tells whether a foot is in water. It asks the floor shader once at start-up, so it always matches the picture.
 
 ### Conventions
 

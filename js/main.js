@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { U } from './render/uniforms.js';
 import { buildWorld } from './render/world.js';
 import { Post } from './render/post.js';
+import { puddleMap } from './render/puddles.js';
 import { PLAYER_START } from './level.js';
 import { clamp } from './util.js';
 import { DIFFICULTY } from './config.js';
@@ -59,6 +60,7 @@ G.post = post;
 G.fx.initMags(scene, G.gun.m.mag.geometry);
 
 setupBullets(G);
+G.inPuddle = puddleMap(renderer);
 G.noise = (p, r) => G.squad.hear(p, r);
 const input = setupInput(G, view, TEST);
 setupStates(G, input, TEST);
