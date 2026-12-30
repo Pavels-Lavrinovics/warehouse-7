@@ -36,7 +36,7 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 
 ## Next
 
-0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reviewed so far: nothing.
+0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reworked in the empty building so far: the roller door (rust only), steel angles with warning stripes around the gate, the roof (no reflections, wet patches above the puddles from leaks), the columns (cracks, broken edges, reinforcement). Seen but not done: straight edges in the reflections of puddles, the office walls are plainer than the brick ones.
 1. Weapon and hands.
 2. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).

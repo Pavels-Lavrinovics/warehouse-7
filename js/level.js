@@ -1,6 +1,17 @@
 // Warehouse geometry. Shared by the game and the offline light baker (bake.mjs).
 // Large objects are axis-aligned boxes. 1 unit = 1 metre, y is up.
-export const K = { FLOOR: 0, BRICK: 1, CONCRETE: 2, CORR: 3, WOOD: 4, METAL: 5, PLASTER: 6, CARD: 7, DARK: 8 };
+export const K = {
+  FLOOR: 0,
+  BRICK: 1,
+  CONCRETE: 2,
+  CORR: 3,
+  WOOD: 4,
+  METAL: 5,
+  PLASTER: 6,
+  CARD: 7,
+  DARK: 8,
+  FRAME: 9,
+};
 export const ROOM = { x: 20, z: 14, h: 8 };
 export const WIN = { y0: 3, y1: 6.2, hw: 1.6, step: 5 };
 export const SKYLIGHTS = [
@@ -46,7 +57,7 @@ for (const g of SHOW ?? []) if (!GROUPS.includes(g)) throw new Error(`no group $
 export const shown = (group) => !SHOW || !group || SHOW.includes(group);
 let group = ''; // of the objects that are being added; the building has none
 
-export const boxes = []; // {a:[min], b:[max], kind, col, solid, bake, vis, model}
+export const boxes = []; // {a:[min], b:[max], kind, col, solid, bake, vis, model, skin}
 export const thin = []; // thin details, lit by volume probes
 export const beams = []; // slanted beams {a,b,w,h,col}
 export const cyls = []; // barrels, pipes {x,y,z,r,h,col}
@@ -130,8 +141,20 @@ B(-X - 0.4, 0, 3, -X, H, Z, K.BRICK, BR);
 B(-X - 0.4, 4, -3, -X, H, 3, K.BRICK, BR);
 B(-X - 0.3, GATE.h, -GATE.hw, -X - 0.2, 4, GATE.hw, K.CORR, 0x7d8480);
 B(-X - 0.4, 0, -GATE.hw, -X - 0.3, GATE.h, GATE.hw, K.DARK, 0, { vis: false, bake: false, ghost: true }); // invisible boundary
-C(-X + 0.12, 0, -3.1, 0.24, 4.2, 0.2, K.METAL, 0xa38a32);
-C(-X + 0.12, 0, 3.1, 0.24, 4.2, 0.2, K.METAL, 0xa38a32);
+// steel angles protect the edges of the opening: one flange on the wall, one inside the opening
+{
+  const w = 0.13,
+    t = 0.012,
+    steel = [K.FRAME, 0xa8842a, { thin: true }];
+  for (const s of [-1, 1]) {
+    const [z0, z1] = [s * GATE.hw, s * (GATE.hw + w)].sort((p, q) => p - q),
+      [i0, i1] = [s * GATE.hw, s * (GATE.hw - t)].sort((p, q) => p - q);
+    B(-X, 0, z0, -X + t, 4 + w, z1, ...steel);
+    B(-X - w, 0, i0, -X + t, 4, i1, ...steel);
+  }
+  B(-X, 4, -GATE.hw, -X + t, 4 + w, GATE.hw, ...steel);
+  B(-X - w, 4 - t, -GATE.hw, -X + t, 4, GATE.hw, ...steel);
+}
 
 // roof with skylight openings
 {
@@ -164,8 +187,8 @@ for (const x of [-15, -8, 0, 7.5, 18]) {
     beams.push({ a: [x, u ? 7.8 : 6.85, z], b: [x, u ? 6.85 : 7.8, z + 2], w: 0.07, h: 0.07, col: lin(col) });
   }
 }
-// columns
-for (const [x, z] of [
+// columns: the boxes stop everything, render/columns.js draws them; skin is the number of the column from 1
+for (const [i, [x, z]] of [
   [-15, -5],
   [-15, 5],
   [-8, -5],
@@ -175,9 +198,9 @@ for (const [x, z] of [
   [7.5, -5],
   [7.5, 5],
   [14, 9.5],
-]) {
-  C(x, 0, z, 0.55, H, 0.55, K.CONCRETE, 0x908d86);
-  C(x, 0, z, 0.72, 0.5, 0.72, K.CONCRETE, 0x87847c);
+].entries()) {
+  C(x, 0, z, 0.55, H, 0.55, K.CONCRETE, 0x908d86, { skin: i + 1 });
+  C(x, 0, z, 0.72, 0.5, 0.72, K.CONCRETE, 0x87847c, { skin: i + 1 });
 }
 // wall between the two halls
 const W = (z0, z1, y0, y1) => B(DIVIDER.x - DIVIDER.hw, y0, z0, DIVIDER.x + DIVIDER.hw, y1, z1, K.BRICK, BR);

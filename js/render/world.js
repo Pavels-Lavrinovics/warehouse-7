@@ -6,6 +6,7 @@ import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
 import { graffitiTexture, graffitiQuads } from './graffiti.js';
 import { paperTexture, paperQuads } from './papers.js';
+import { columnGeometry, reinforcement } from './columns.js';
 import { barrels } from './barrels.js';
 import { forklift } from './forklift.js';
 import { debris } from './debris.js';
@@ -53,7 +54,7 @@ export function buildWorld(scene) {
         I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => k + base));
       }
   };
-  boxes.forEach((b, i) => b.vis && !b.model && add(b, i, (b.n * 0.618) % 1));
+  boxes.forEach((b, i) => b.vis && !b.model && !b.skin && add(b, i, (b.n * 0.618) % 1));
   thin.forEach((b, i) => add(b, -1, (i * 0.618) % 1));
   const g = new THREE.BufferGeometry();
   const A = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
@@ -126,6 +127,19 @@ export function buildWorld(scene) {
   if (shown('barrels')) barrels(scene, papers);
   if (shown('forklift')) forklift(scene);
 
+  const cm = new THREE.Mesh(
+    columnGeometry(),
+    new THREE.ShaderMaterial({
+      defines: { COLUMN: 1 },
+      vertexShader: VS_STATIC,
+      fragmentShader: FS_STATIC,
+      uniforms: U,
+    }),
+  );
+  cm.frustumCulled = false;
+  cm.name = 'columns';
+  scene.add(cm);
+
   // beams, rubble
   const gs = [],
     q = new THREE.Quaternion(),
@@ -141,6 +155,7 @@ export function buildWorld(scene) {
     x.applyMatrix4(M.compose(a.add(e).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
     gs.push(paint(x, hex(b.col), 0.85, 0));
   }
+  gs.push(...reinforcement());
   if (shown('litter')) gs.push(...debris());
   const pm = new THREE.Mesh(merge(gs), worldDyn);
   pm.frustumCulled = false;

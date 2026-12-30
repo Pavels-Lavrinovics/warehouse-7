@@ -5,6 +5,7 @@ import { U } from './render/uniforms.js';
 import { COMMON, RANGE } from './render/shaders.js';
 import { dynMat, paint } from './render/materials.js';
 import { K, boxes, ray, hit } from './level.js';
+import { hollowAt } from './render/columns.js';
 import { V, rand } from './util.js';
 
 const BL = {
@@ -386,7 +387,7 @@ export class FX {
         D(rand(0.8, 3), 1.2),
         wood ? rand(0.004, 0.011) : rand(0.004, 0.014),
       );
-    if (!box || (box.vis && !box.model))
+    if (!box || (box.vis && !box.model && !(box.skin && hollowAt(box, p))))
       this.decal(
         p,
         n,

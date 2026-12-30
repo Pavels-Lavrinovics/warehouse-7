@@ -11,6 +11,24 @@ let E = new Float32Array(N * 3),
 const valid = new Uint8Array(N);
 const inside = (p) =>
   boxes.some((b) => !b.ghost && [0, 1, 2].every((k) => p[k] > b.a[k] + 1e-4 && p[k] < b.b[k] - 1e-4));
+// A ray misses the surface it starts on, so a point that touches another box would get light through it: move it 1 cm away
+const clear = (p, own) => {
+  boxes.forEach((b, n) => {
+    if (n === own || b.ghost) return;
+    if (![0, 1, 2].every((k) => p[k] > b.a[k] - 1e-3 && p[k] < b.b[k] + 1e-3)) return;
+    for (let k = 0; k < 3; k++)
+      for (const [side, s] of [
+        [b.a, -1],
+        [b.b, 1],
+      ]) {
+        if (Math.abs(p[k] - side[k]) > 1e-3) continue;
+        const q = [...p];
+        q[k] = side[k] + s * 0.01;
+        if (!inside(q)) p[k] = q[k];
+      }
+  });
+  return p;
+};
 const pos = (f, i, j) => {
   const b = boxes[f.i],
     p = [0, 0, 0],
@@ -18,7 +36,7 @@ const pos = (f, i, j) => {
   p[f.ax] = (f.s > 0 ? b.b : b.a)[f.ax] + f.s * 0.004;
   p[f.u] = b.a[f.u] + Math.min(Math.max((f.w * i) / (f.nu - 1), Math.min(e, f.w / 3)), f.w - Math.min(e, f.w / 3));
   p[f.v] = b.a[f.v] + Math.min(Math.max((f.h * j) / (f.nv - 1), Math.min(e, f.h / 3)), f.h - Math.min(e, f.h / 3));
-  return p;
+  return clear(p, f.i);
 };
 for (const f of faces)
   for (let j = 0; j < f.nv; j++)

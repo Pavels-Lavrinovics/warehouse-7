@@ -294,6 +294,25 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
     if (f.w > .5 && f.w < .75 && abs(N.y) < .5 && P.y > .28 && f.z > .3) { float s = step(.5, fract((f.x + f.y) * 1.6)); c = mix(c, mix(vec3(.55,.52,.46), vec3(.26,.07,.055), s), .75 * smoothstep(.35, .55, b.g + .2 * d.g)); }
+  } else if (k == 9) { // steel angle of the gate: warning stripes, matte, rust from the edges
+    float along = abs(N.y) > .5 || P.y > 4. ? P.z : P.y, over = abs(N.x) > .5 ? (P.y > 4. ? P.y : abs(P.z)) : P.x, s = smoothstep(-.03, .03, sin((along + over) * 25.));
+    vec4 q = texture(tNoise, vec2(along * .9, over * 1.1 + .4)), z = texture(tNoise, vec2(along, over) * 3.7);
+    c = mix(vec3(.022, .021, .02), c * (.8 + .5 * q.g), s) * (.8 + .5 * z.g); c = mix(c, vec3(.06, .055, .048), .45 * smoothstep(.35, .6, b.r));
+    float ru = .5 * q.r + .3 * z.g + .2 * q.g + .1 * smoothstep(.5, 0., P.y) - .6, on = smoothstep(0., .014, ru); c = mix(c * mix(vec3(1.), vec3(.6, .45, .33), smoothstep(-.04, 0., ru)), mix(vec3(.05,.026,.017), vec3(.16,.07,.032), z.g) * (.6 + .8 * z.a), on);
+    ro = .97; h = .0008 * (1. - on) + .0009 * z.g * on;
+  } else if (k == 3 && P.x < -20. && abs(N.y) < .5) { // the roller door has rusted through and through
+    float run = texture(tNoise, vec2(u.x * .7, u.y * .045 + .2)).g, s = sin(P.y * 70.) * (1. - smoothstep(.7, 2.2, fwidth(P.y) * 70.)); vec4 z = texture(tNoise, vec2(u.x * 3.1, u.y * 2.3));
+    float t = b.r * .4 + run * .35 + d.g * .25; c = mix(vec3(.05, .029, .021), vec3(.135, .069, .04), smoothstep(.36, .56, t)); c = mix(c, vec3(.2, .115, .066), .7 * smoothstep(.55, .68, z.g * .5 + b.g * .5));
+    c = mix(c, vec3(.022,.017,.015), .75 * smoothstep(.52, .66, a.r * .4 + run * .3 + d.r * .3)); c *= (.65 + .7 * z.a) * (.78 + .3 * s);
+    c *= mix(1., .55, smoothstep(.35, 0., P.y - 2.3)); h = s * .012 + .0016 * z.g; ro = .97;
+  } else if (k == 3 && abs(N.y) > .5 && P.y > 5.) { // the roof: dull old sheets, rust, dark wet places under the holes
+    float s = sin(P.x * 26.); s *= 1. - smoothstep(.7, 2.2, fwidth(P.x) * 26.); vec4 z = texture(tNoise, P.xz * .9), r2 = texture(tNoise, vec2(P.x * .19, P.z * .07));
+    float sheet = hash(vec2(floor(P.x / 1.1), floor((P.z + 40.) / 3.4))), lap = smoothstep(.05, .0, abs(fract((P.z + 40.) / 3.4) - .5) * 3.4 - 1.67);
+    c *= 1. + .8 * b.g + .6 * (sheet - .5); float ru = smoothstep(.44, .56, b.r * .45 + r2.r * .3 + z.g * .25 + .1 * (sheet - .5) + .05 * lap);
+    c = mix(c, mix(vec3(.085,.043,.028), vec3(.23,.1,.047), z.g) * (.7 + .7 * z.a), ru * .92);
+    float wet = 0.; ${LEAKS.map(([x, z, r]) => `wet = max(wet, 1. - length(P.xz - vec2(${f(x)}, ${f(z)})) / ${f(r * 1.7)});`).join(' ')}
+    float rim = wet * .55 + .9 * (b.r - .5) + .45 * (r2.r - .5) + .25 * (z.r - .5) - .05; wet = max(smoothstep(0., .1, rim) * step(.001, wet) * (.75 + .25 * smoothstep(.12, .0, rim)), .7 * smoothstep(.6, .68, a.g * .4 + b.g * .4 + z.g * .2));
+    c *= mix(vec3(1.), vec3(.42, .4, .42), wet); c *= .8 + .2 * s; h = s * .012; ro = .97;
   } else if (k == 3) {
     float drip = texture(tNoise, vec2(u.x * .45, u.y * .03 + .2)).g, w = abs(N.y) > .5 ? P.x : u.x, s = sin(w * 26.), rib = 26.; if (abs(N.y) < .5 && P.x < -20.) { w = P.y; s = sin(w * 70.); rib = 70.; }
     s *= 1. - smoothstep(.7, 2.2, fwidth(w) * rib); // ribs thinner than a pixel would turn into dots
@@ -310,7 +329,7 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     }
   } else if (k == 5) {
     float ru = smoothstep(.46, .64, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.6, .9, ru); me = .15 * (1. - ru); // old paint, not chrome
-    c *= .85 + .3 * wild(u * 4.7).g; h = .001 * d.g;
+    c *= .85 + .3 * wild(u * 4.7).g; h = .001 * d.g; if (P.y > 6.) { ro = .97; me = 0.; } // the trusses are as dull as the roof
   } else if (k == 6) {
     c *= .65 + .4 * a.g + .15 * b.r; c *= .8 + .28 * smoothstep(.2, .75, b.g);
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
@@ -326,15 +345,55 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
 #endif
 }`;
 
+// A bare concrete column. dep is how deep the surface lies under the original face, rust is how much runs over it.
+const COLUMN = /* glsl */ `
+#ifdef COLUMN
+varying vec3 vS, vD;
+void column(vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float h){
+  float px = max(length(fwidth(P)), .0004); vec2 u = (abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy) + floor(sd * 1e3 + .5) * .0173 + 3.1 * N.xz;
+  vec4 a = texture(tNoise, u * .17), b = wild(u * .55), d = wild(u * 2.3), g = texture(tNoise, u * 7.1); float dep = vD.x, y = P.y, tall = step(1., f.w);
+  // cement skin: blotches, remains of whitewash, marks of the boards it was cast in
+  c *= .5 + .55 * b.g + .35 * (a.g - .3) + .16 * (g.g - .5);
+  float lime = smoothstep(.485, .52, .47 * a.r + .45 * b.r + .08 * d.g + .05 * smoothstep(1., 3., y)); c = mix(c, vec3(.4, .4, .375) * (.7 + .5 * d.g), lime * .5);
+  float board = abs(fract(f.x / .138 + .02 * b.r) - .5) * .138, joint = abs(fract((y + .4) / 1.45) - .5) * 1.45; c *= 1. - .22 * smoothstep(.0035, .0, .069 - board) * smoothstep(.01, .003, px) * (1. - lime); c *= 1. - .3 * smoothstep(.006 + px, .0, .725 - joint - .004 * d.g) * tall;
+  // small holes left by air bubbles
+  float hole = smoothstep(.76, .82, wild(u * 8. + 1.7).g) * smoothstep(.5, .62, b.r * .5 + a.r * .5) * smoothstep(.006, .002, px); c *= 1. - .35 * hole;
+  // water from the roof, damp and dirt from the floor
+  float wet = leak(u.x * 1.7, ${f(ROOM.h)} - y, 5.5); c *= mix(vec3(1.), vec3(.42, .4, .36), wet * .85); c *= mix(vec3(.45, .43, .39), vec3(1.), smoothstep(-.1, .8, y + .7 * (b.r - .5)));
+  // cracks: thin winding lines, some run up along the hidden bars
+  float where = smoothstep(.45, .56, texture(tNoise, u * .083 + .7).g * .6 + a.r * .4);
+  float cr = where > 0. ? cracks((u + .35 * (vec2(b.g, b.r) - .5) + .08 * (vec2(d.g, d.r) - .5)) * vec2(1.15, .62)) : 1., crack = smoothstep(.008 + px, .002, cr - .012 * (d.r - .4)) * where;
+  // short crooked ones near the edges, where the bars rust inside: each wanders off its line and fades out
+  float eu = min(f.x, f.z - f.x), es = sd * 7. + N.x * 1.3 + N.z * 2.7 + step(f.z * .5, f.x) * 4.1; vec4 e1 = texture(tNoise, vec2(es, y * .21)), e2 = texture(tNoise, vec2(es + .37, y * .9));
+  float bar = abs(eu - .07 - .3 * (e1.r - .5) - .1 * (e2.r - .5) - .03 * (d.g - .5)), some = smoothstep(.56, .66, texture(tNoise, vec2(es + .71, y * .16)).g * .75 + e2.g * .25) * tall;
+  crack = max(crack * (.55 + .45 * smoothstep(.35, .6, d.r)), .8 * smoothstep(.0026 * some + px * .5, .0004, bar) * some); c *= 1. - .46 * crack;
+  // broken concrete: stones in grey sand, paler than the skin, sharp edge
+  // the texture of a slanted break runs along the break, the same on both sides of the edge
+  float side = sign(f.x - f.z * .5); vec2 sg = abs(N.x) > .5 ? vec2(N.x, side) : vec2(side, N.z), uc = vec2((P.x * sg.y - P.z * sg.x) * .707, y) + 5.1 * sg.x + 2.3 * sg.y; if (vD.z < .5) uc = u;
+  vec4 dc = texture(tNoise, uc * 1.9), gc = texture(tNoise, uc * 6.3), sc = texture(tNoise, uc * 3.7 + .4);
+  float in1 = smoothstep(.009, .0125, dep + .007 * (d.g - .5) + .005 * (g.g - .5)), stone = smoothstep(.47, .56, sc.g);
+  vec3 core = mix(vec3(.155, .145, .13) * (.6 + .8 * gc.a), mix(vec3(.2, .195, .19), vec3(.27, .23, .19), dc.r), stone * .75) * (.55 + .75 * dc.g); core *= 1.5 * mix(1., .72, smoothstep(.07, .14, dep));
+  c = mix(c * (1. - .35 * smoothstep(.004, .009, dep)), core, in1);
+  float run = vD.y * smoothstep(.36, .6, texture(tNoise, vec2(u.x * 2.9, y * .13)).g * .7 + .3 * b.g); c = mix(c, c * vec3(.72, .4, .23) + vec3(.012, .003, 0.), run * .85);
+  ro = .96; h = (1. - in1) * .003 + .0012 * d.g - .003 * crack - .0015 * hole + in1 * (.006 * stone + .003 * gc.g + .004 * dc.g); }
+#endif
+`;
+
 export const VS_STATIC = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aLm; attribute vec4 aF; attribute vec2 aK;
 #ifdef GRAFFITI
 attribute vec2 aG; varying vec2 vG;
 #endif
+#ifdef COLUMN
+attribute vec3 aS, aD; varying vec3 vS, vD;
+#endif
 varying vec3 vP, vN, vC; varying vec2 vL, vK; varying vec4 vF;
 void main(){ vP = position; vN = normal; vC = aCol; vL = aLm; vF = aF; vK = aK;
 #ifdef GRAFFITI
   vG = aG;
+#endif
+#ifdef COLUMN
+  vS = aS; vD = aD;
 #endif
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
 export const FS_STATIC =
@@ -342,6 +401,7 @@ export const FS_STATIC =
   RANGE +
   BUMP +
   SURF +
+  COLUMN +
   /* glsl */ `
 uniform sampler2D tLM; varying vec3 vP, vN, vC; varying vec2 vL, vK; varying vec4 vF;
 #ifdef GRAFFITI
@@ -353,9 +413,16 @@ void main(){
   spray.rgb = pow(spray.rgb / spray.a, vec3(2.2));
 #endif
   vec3 N = normalize(vN), c = vC, V = normalize(cameraPosition - vP); float ro, me, h;
-  surf(int(vK.x + .5), vP, N, vF, vK.y, c, ro, me, h);
+#ifdef COLUMN
+  column(vP, N, vF, vK.y, c, ro, h); me = 0.; vec3 S = normalize(vS);
+#else
+  surf(int(vK.x + .5), vP, N, vF, vK.y, c, ro, me, h); vec3 S = N;
+#endif
   vec3 L = vL.x < 0. ? amb(vP + N * .3, N) : texture2D(tLM, vL).rgb;
-  float dist = length(cameraPosition - vP); vec3 B = normalize(mix(bump(vP, N, h), N, smoothstep(8., 26., dist)));
+  float dist = length(cameraPosition - vP); vec3 B = normalize(mix(bump(vP, S, h), S, smoothstep(8., 26., dist)));
+#ifdef COLUMN
+  L *= mix(1., .7, smoothstep(.02, .12, vD.x)); // less light gets into the holes
+#endif
   vec3 q = vP + N * .35; L *= clamp(dot(amb(q, B), vec3(1.)) / max(dot(amb(q, N), vec3(1.)), 1e-3), .35, 1.9);
   vec3 o = c * (1. - me * .6) * (L + dyn(vP, B));
   if (ro < .75) { // rough surfaces reflect a blurred room: small bumps widen the blur instead of tearing the picture
