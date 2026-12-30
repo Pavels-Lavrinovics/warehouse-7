@@ -22,6 +22,7 @@ npm run test:golden -- --scene gun               # a single scene
 npm run test:bot -- --fights 50                  # crashes and win rate; 300 fights by default
 npm run test:bot -- --difficulty hard            # run the three difficulties in parallel to save time
 npm run shots -- --view floor,hall               # pictures before and after, last commit against the working tree
+npm run map                                      # plan of the warehouse from above, divided into blocks
 npm run gpu                                      # what each part of a frame costs on the real graphics card
 npm run gpu -- --ref HEAD                        # is the frame slower than in the last commit?
 ```
@@ -34,7 +35,8 @@ The game has no runtime npm dependencies, and there is no linter. Prettier does 
 - Run it with `--update` only when a change is meant to alter the game, and say so in the commit. Never update the reference to make a refactoring pass.
 - Reference PNGs are git-ignored; only their hashes are committed. To get difference images on a fresh clone, or a valid reference on another machine, run `--update` on the commit before the change.
 - `test/bot.mjs` plays whole fights. It fails on errors, `NaN`, enemies in walls and endless fights; the win rate is only printed. Reference for 300 fights: easy 76.7%, norm 44.3%, hard 20.0%.
-- `test/shots.mjs` and `test/gpu.mjs` are tools, not tests: they never fail. Both take places from `test/views.mjs` and can compare with any commit (`--ref`). Run `gpu` with nothing else running, otherwise the numbers are useless. The parts it lists are the `name`s of the objects in the scene.
+- Places are named by blocks of 4 x 4 m, such as C4 (`blockAt` in `js/level.js`); the HUD of explore mode shows the block. `npm run map -- --mark 7.4,10.4` puts a marker on the plan.
+- `test/shots.mjs`, `test/map.mjs` and `test/gpu.mjs` are tools, not tests: they never fail. `shots` and `gpu` take places from `test/views.mjs` and can compare with any commit (`--ref`). Run `gpu` with nothing else running, otherwise the numbers are useless. The parts it lists are the `name`s of the objects in the scene.
 - A change of the picture is done when: Prettier is clean; `test:golden -- --update` was run and only hashes of pictures changed in `test/golden/*.json` (state, sounds and buffers did not); the bots have no crashes; `npm run gpu -- --ref HEAD` is within the budget in `docs/status.md`.
 - Both tests reach into `window.G` and its subsystems, so renaming those fields means updating the tests.
 

@@ -1,4 +1,5 @@
 // HUD, menus and the result screen
+import { blockAt } from './level.js';
 import { opt, store } from './settings.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ export function updateHud(G) {
   const { pos, aimYaw } = G.player,
     deg = Math.round((aimYaw * 180) / Math.PI);
   $('left').textContent = G.explore
-    ? `explore  x ${pos.x.toFixed(1)}  z ${pos.z.toFixed(1)}  yaw ${((deg % 360) + 360) % 360}`
+    ? `${blockAt(pos.x, pos.z)}  x ${pos.x.toFixed(1)}  z ${pos.z.toFixed(1)}  yaw ${((deg % 360) + 360) % 360}`
     : `targets ${G.squad.list.length - G.squad.down}`;
 }
 

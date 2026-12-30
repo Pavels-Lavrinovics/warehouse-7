@@ -14,6 +14,11 @@ export const WINDOWS_Z = [1.5, 6.5, 11.5];
 export const GATE = { hw: 3, h: 1.75 }; // opening in the west wall under the half-lowered door
 export const DIVIDER = { x: -4, hw: 0.15 }; // wall between the two halls
 export const OFFICE = { x: 10, z: -5, h: 3.2 }; // the corner x > 10, z < -5
+// Blocks for talking about places, such as C4: letters go east from the gate, numbers go south.
+// Their borders are the cuts in the concrete floor (see ground() in shaders.js).
+export const BLOCK = 4;
+export const blockAt = (x, z) =>
+  String.fromCharCode(65 + Math.floor((x + ROOM.x) / BLOCK)) + (Math.floor(z / BLOCK) + Math.ceil(ROOM.z / BLOCK) + 1);
 export const PLAYER_START = { x: -17.6, z: 12.2, yaw: -Math.PI / 2 + 0.35 };
 // more places than enemies, each fight uses a random subset
 export const ENEMY_SPAWNS = [

@@ -10,6 +10,7 @@
     "test:bot": "node test/bot.mjs",
     "test:golden": "node test/golden.mjs",
     "shots": "node test/shots.mjs",
+    "map": "node test/map.mjs",
     "gpu": "node test/gpu.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
