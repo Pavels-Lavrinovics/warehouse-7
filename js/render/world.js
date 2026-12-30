@@ -1,11 +1,12 @@
 // Builds the level: boxes with baked light, details, glass, sky, dust
 import * as THREE from 'three';
-import { boxes, thin, beams, cyls, panes, faces, AW, AH } from '../level.js';
+import { boxes, thin, beams, panes, faces, AW, AH } from '../level.js';
 import { U } from './uniforms.js';
 import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
 import { graffitiTexture, graffitiQuads } from './graffiti.js';
 import { paperTexture, paperQuads } from './papers.js';
+import { barrels } from './barrels.js';
 import { debris } from './debris.js';
 
 export function buildWorld(scene) {
@@ -119,9 +120,11 @@ export function buildWorld(scene) {
     scene.add(gmesh);
   };
   decals(graffitiQuads(), graffitiTexture(), {}, 0.5);
-  decals(paperQuads(), paperTexture(), { PAPER: 1 }, 0.6);
+  const papers = paperTexture();
+  decals(paperQuads(), papers, { PAPER: 1 }, 0.6);
+  barrels(scene, papers);
 
-  // beams, barrels, rubble
+  // beams, rubble
   const gs = [],
     q = new THREE.Quaternion(),
     M = new THREE.Matrix4(),
@@ -136,31 +139,10 @@ export function buildWorld(scene) {
     x.applyMatrix4(M.compose(a.add(e).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
     gs.push(paint(x, hex(b.col), 0.85, 0));
   }
-  for (const c of cyls) {
-    const x = new THREE.LatheGeometry(
-      [
-        [0, 0],
-        [c.r, 0],
-        [c.r, 0.28],
-        [c.r + 0.012, 0.3],
-        [c.r, 0.32],
-        [c.r, 0.56],
-        [c.r + 0.012, 0.58],
-        [c.r, 0.6],
-        [c.r, 0.87],
-        [c.r - 0.02, 0.88],
-        [c.r - 0.03, 0.85],
-        [0, 0.85],
-      ].map((p) => new THREE.Vector2(...p)),
-      14,
-    );
-    x.translate(c.x, 0, c.z);
-    gs.push(paint(x, hex(c.col), 0.55, 0.3));
-  }
   gs.push(...debris());
   const pm = new THREE.Mesh(merge(gs), worldDyn);
   pm.frustumCulled = false;
-  pm.name = 'barrels, beams, litter';
+  pm.name = 'beams, litter';
   scene.add(pm);
 
   // glass

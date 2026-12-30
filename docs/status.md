@@ -31,12 +31,12 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 1. Picture: haze removed, halo around windows, less grain, colour fringes and soft focus towards the edges, dark lens corners, colder and greyer colours, deeper shadows.
 2. Surfaces: irregular water streaks, no repeating noise, no torn reflections, close-up detail on walls and shelves.
 3. Graffiti, old notices, litter on the floor, explore mode.
-4. Texture rework: wooden crates, concrete floor, cardboard boxes. The words sprayed on the crates are gone, only the arrows up stay; seven crates have shipping labels (`LABELS` in `papers.js`).
+4. Texture rework: wooden crates, concrete floor, cardboard boxes. The words sprayed on the crates are gone, only the arrows up stay; seven crates have shipping labels (`LABELS` in `papers.js`). Barrels: a rounder shape with dents, a lid with bungs, chipped paint, rust, a shadow on the floor (`barrels.js`).
 5. Recorded sounds: footsteps on concrete and in puddles, the M4, its reload, bolt (the trigger recording slowed down to 0.65), fire selector and empty trigger, the rifles of the enemies, casings, bullets hitting and passing by. Still synthesised: hits on wood.
 
 ## Next
 
-1. Texture rework, one kind of object at a time: barrels, forklift. They are still almost flat colour.
+1. Texture rework, one kind of object at a time: the forklift, still almost flat colour.
 2. Weapon and hands.
 3. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 4. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).

@@ -369,13 +369,57 @@ export const FS_WATER =
   /* glsl */ `
 varying vec2 vU;
 void main(){ gl_FragColor = vec4(step(.7, water(vU, texture(tNoise, vU * .055), wild(vU * .23 + .3), wild(vU * 1.3 + 5.)))); }`;
+// Paint, rust and marks of a steel drum. P is the point, vB the middle of the drum, its seed and where the mark is.
+// The noise repeats every 1, so whole numbers of repeats around the drum leave no seam. Returns how open the place is to light.
+const BARREL = /* glsl */ `
+#ifdef BARREL
+varying vec4 vB; varying float vKind; uniform sampler2D tLabel; uniform vec4 uSlot;
+vec4 around(float kx, float ky, float o, vec2 p, vec4 g){ return textureGrad(tNoise, p * vec2(kx, ky) + o * vec2(3.7, 5.3), g.xy * vec2(kx, ky), g.zw * vec2(kx, ky)); }
+float below(float y, float edge, float reach){ return step(y, edge) * exp((y - edge) / reach); }
+float barrel(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out float h){
+  float sd = floor(vB.z * 1e3 + .5) / 1e3, age = hash(vec2(sd, 1.)), y = P.y; vec2 q = P.xz - vB.xy, qx = dFdx(q), qy = dFdy(q); float r = length(q), rr = max(r * r, .02) * 6.28319;
+  bool lid = r < .274 && y > .855;
+  vec2 p = vec2(atan(q.y, q.x) / 6.28319, y / 1.8); vec4 g = vec4(cross(vec3(q, 0.), vec3(qx, 0.)).z / rr, dFdx(y) / 1.8, cross(vec3(q, 0.), vec3(qy, 0.)).z / rr, dFdy(y) / 1.8);
+  if (lid) { p = q / 1.8; g = vec4(qx, qy) / 1.8; }
+  vec4 a = around(1., 1., sd, p, g), b = around(3., 3., sd + .3, p, g), d = around(9., 9., sd + .6, p, g);
+  float hoop = max(exp(-pow((y - .3) / .013, 2.)), exp(-pow((y - .58) / .013, 2.))), rim = lid ? smoothstep(.24, .274, r) : max(smoothstep(.85, .872, y), smoothstep(.045, .01, y)); if (lid) hoop = 0.;
+  float low = lid ? 0. : smoothstep(.3, 0., y);
+  // paint: faded in patches, dull with dirt
+  vec3 k = c * (.7 + .6 * a.g); k = mix(k, vec3(dot(k, vec3(.35, .5, .15))) * 1.5 + .012, .15 + .45 * smoothstep(.42, .62, a.r * .6 + b.r * .4));
+  if (vKind > .5 && vKind < 1.5 && !lid) k = mix(k, vec3(.36, .355, .32) * (.75 + .5 * a.g), smoothstep(.003, .0, abs(y - .44) - .085));
+  k *= .82 + .36 * b.g; k = mix(k, k * .6 + vec3(.012, .011, .009), low * .7 * smoothstep(.3, .6, b.r)); 
+  // rust eats the paint from the rims, the hoops and the bottom
+  float n = .42 * a.r + .33 * b.r + .25 * b.g + .12 * (d.g - .5), ru = n + .1 * low + .11 * rim + .05 * hoop + .13 * age - (lid ? .65 : .715);
+  float bare = smoothstep(0., .012, ru), lip = smoothstep(-.03, 0., ru) * (1. - bare);
+  // and runs down in streaks
+  if (!lid) { float s = around(5., .22, sd + .1, p, g).g * .6 + around(13., .5, sd + .8, p, g).g * .4;
+    float run = smoothstep(.47, .68, s) * max(below(y, .86, .16), .8 * max(below(y, .575, .07), below(y, .295, .08))); k = mix(k, k * vec3(.5, .3, .19) + vec3(.012, .005, .001), run * .85); }
+  k = mix(k, k * vec3(.62, .45, .33), lip * .8);
+  vec3 rust = mix(vec3(.062, .032, .021), vec3(.17, .075, .034), smoothstep(.35, .68, .5 * b.g + .5 * d.g)) * (.65 + .7 * d.a);
+  c = mix(k, rust, bare); ro = mix(.5 + .22 * a.r + .15 * low, .95, bare); me = 0.;
+  // steel shows where the drum was rolled and dragged
+  float worn = max(hoop, .7 * rim) * smoothstep(.5, .62, .5 * d.g + .5 * b.r) * (1. - bare); c = mix(c, vec3(.17, .165, .16), worn * .75); me = worn * .5; ro = mix(ro, .5, worn);
+  h = .0009 * (1. - bare) + .0011 * d.g * bare + .0004 * b.g;
+  if (vKind > 1.5 && !lid) { float t = fract(vB.w / 6.28319 - p.x + .5) - .5; vec2 u = vec2(t * 1.8 / .42, (y - .44) / .21); vec4 w = textureGrad(tLabel, uSlot.xy + clamp(u + .5, 0., 1.) * uSlot.zw, -vec2(g.x, -g.y) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw, -vec2(g.z, -g.w) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw);
+    if (max(abs(u.x), abs(u.y)) < .5 && w.a > .01) { float on = w.a * (1. - .85 * smoothstep(-.02, .01, ru)); c = mix(c, pow(w.rgb / w.a, vec3(2.2)) * (.6 + .5 * b.g), on); ro = mix(ro, .85, on); } }
+  if (lid) { float dust = smoothstep(.3, .6, a.r * .5 + b.g * .5); c = mix(c, vec3(.13, .125, .115), dust * .55); ro = mix(max(ro, .7), .92, dust); return mix(1., .45, smoothstep(.235, .276, r)); }
+  return mix(.42, 1., smoothstep(-.02, .22, y)); }
+#endif
+`;
+
 export const VS_DYN = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aM; varying vec3 vP, vN, vC, vO; varying vec2 vM; uniform float uVM;
+#ifdef BARREL
+attribute vec4 aB; attribute float aKind; varying vec4 vB; varying float vKind;
+#endif
 void main(){ mat4 m = modelMatrix;
 #ifdef USE_INSTANCING
   m = m * instanceMatrix;
 #endif
   vec4 w = m * vec4(position, 1.); vP = w.xyz; vO = position; vN = mat3(m) * normal; vC = aCol; vM = aM;
+#ifdef BARREL
+  vB = aB; vKind = aKind;
+#endif
 #ifdef USE_INSTANCING_COLOR
   vC *= instanceColor;
 #endif
@@ -385,18 +429,24 @@ void main(){ mat4 m = modelMatrix;
 export const FS_DYN =
   COMMON +
   RANGE +
+  BUMP +
+  BARREL +
   /* glsl */ `
 uniform float uVM, uMask; varying vec3 vP, vN, vC, vO; varying vec2 vM;
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP), c = vC; float ro = vM.x, me = vM.y;
-  float s = uVM > .5 || uMask < .5 ? 9. : 2.5; vec3 w = abs(normalize(cross(dFdx(vO), dFdy(vO)))); vec2 u = (w.x > w.y && w.x > w.z ? vO.zy : w.y > w.z ? vO.xz : vO.xy) * s;
+#ifdef BARREL
+  float h, shade = barrel(vP, N, c, ro, me, h); N = bump(vP, N, h);
+#else
+  float shade = 1.; float s = uVM > .5 || uMask < .5 ? 9. : 2.5; vec3 w = abs(normalize(cross(dFdx(vO), dFdy(vO)))); vec2 u = (w.x > w.y && w.x > w.z ? vO.zy : w.y > w.z ? vO.xz : vO.xy) * s;
   vec4 a = texture2D(tNoise, u * .35), d = texture2D(tNoise, u * 1.7);
   if (me > .5) { c *= .8 + .4 * a.r; float wear = smoothstep(.72, .86, a.g * .6 + d.g * .5); c = mix(c, vec3(.13,.125,.12), wear * .5); ro = clamp(ro + (d.a - .5) * .22 - wear * .1 + .15 * a.r, .1, 1.); }
   else { c *= .72 + .42 * a.r + .22 * (d.a - .5); }
+#endif
   if (!gl_FrontFacing) N = -N;
-  vec3 L = amb(vP, N); vec3 o = c * (1. - me * .7) * (L + dyn(vP, N));
+  vec3 L = amb(vP, N) * shade; vec3 o = c * (1. - me * .7) * (L + dyn(vP, N));
   float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.035), c * 1.6 + .05, me); F += (1. - ro) * (1. - F) * f * .7; vec3 R = reflect(-V, N);
-  if (ro < .85) o += F * env(vP, R, ro * ro * 1.1 + .02) * (1. - ro * .55); 
+  if (ro < .85) o += F * shade * env(vP, R, ro * ro * 1.1 + .02) * (1. - ro * .55); 
   vec3 l = normalize(uFlashP - vP), H = normalize(l + V); float d2 = dot(uFlashP - vP, uFlashP - vP); o += uFlashC * F * pow(max(dot(N, H), 0.), mix(90., 6., ro)) * (1.2 - ro) * 2. / (d2 + .25);
   gl_FragColor = vec4(pack(fog(o, vP)), uMask);
 }`;

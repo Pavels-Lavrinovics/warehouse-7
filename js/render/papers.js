@@ -409,7 +409,28 @@ const LABELS = [
   [{ form: 1, no: '5 903 121 840', to: 'Noliktava 12', town: 'Upesgals, 1. rampa', kg: 142, part: '2/2', date: '11.04.' }, -0.02, 1, [0, -1, 8, 1.2, 0.86, 0.5]],
   [{ form: 0, no: 'ZT 40733-18', to: 'Elektrocehs', town: 'Priedkalni, Rūpnīcas iela 1', kg: 73, part: '1/3', date: '16.03.' }, -0.08, 0, [2, 1, 2.8, 8.735, 0.46, 0.4]],
 ]; // prettier-ignore
+// the label of an oil barrel, in the last free place
+const OIL = [0.6, '#cfc9b4', (g, w) => {
+  bar(g, w, 0, 0, 1, 0.15, '#7c2a22');
+  line(g, w, 'MOTOREĻĻA', 0.08, 0.11, HEAVY, '#d8d2be', 'normal');
+  line(g, w, 'M-8V', 0.27, 0.17, HEAVY, INK, 'normal', 0.05, 'left');
+  field(g, w, 'NETO', '180 kg', 0.05, 0.4, 0.07);
+  field(g, w, 'PARTIJA', '0417', 0.36, 0.4, 0.07);
+  line(g, w, 'SARGĀT NO UGUNS', 0.555, 0.04, SANS, RED, 'bold', 0.05, 'left');
+  // a flame in a diamond
+  g.strokeStyle = g.fillStyle = INK;
+  g.lineWidth = 0.012 * w;
+  g.stroke(new Path2D(`M${0.79 * w} ${0.19 * w}l${0.17 * w} ${0.17 * w}l${-0.17 * w} ${0.17 * w}l${-0.17 * w} ${-0.17 * w}z`));
+  g.save();
+  g.translate(0.79 * w, 0.36 * w);
+  g.scale(w * 0.085, w * 0.085);
+  g.fill(new Path2D('M-.1 -1.1C.5 -.6 .2 -.3 .5 -.05C.6 -.2 .6 -.3 .58 -.45C1 .1 .8 .85 0 .85C-.8 .85 -.9 .2 -.5 -.25C-.4 0 -.3 .05 -.2 .05C-.35 -.4 0 -.7 -.1 -1.1Z'));
+  g.restore();
+}]; // prettier-ignore
 const slot = (i) => [(i >> 1) * C, S - C + ((i % 2) * C) / 2]; // left and top corner, C wide and C / 2 high
+
+// left, bottom, width and height of the oil label in the texture
+export const OIL_LABEL = [slot(LABELS.length)[0] / S, 1 - (slot(LABELS.length)[1] + C / 2) / S, C / S, C / 2 / S];
 
 export function paperTexture() {
   const c = document.createElement('canvas');
@@ -426,6 +447,8 @@ export function paperTexture() {
     const [x, y] = slot(i);
     sheet(g, label(text), x + C / 2, y + C / 4, C * 0.72, turn, 0, 5, torn);
   });
+  const [ox, oy] = slot(LABELS.length);
+  sheet(g, OIL, ox + C / 2, oy + C / 4, C * 0.72, 0.03, 0, 6, 2);
   return decalTexture(c);
 }
 
