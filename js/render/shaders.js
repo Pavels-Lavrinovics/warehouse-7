@@ -191,10 +191,6 @@ void carton(vec3 N, vec4 f, float sd, float face, vec4 b, vec4 d, inout vec3 c, 
 float cracks(vec2 u){ vec2 i = floor(u), q = u - i; float d1 = 9., d2 = 9.;
   for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), n = i + g; float e = length(g + vec2(hash(n), hash(n + 37.)) - q); if (e < d1) { d2 = d1; d1 = e; } else d2 = min(d2, e); }
   return d2 - d1; }
-// where the forklift used to drive: from the gate through the doorway to the place where it stands
-float tyres(vec2 p, float bend){ float s = p.x < 10.4 ? p.y - 7.3 : p.y > 4.3 ? length(p - vec2(10.4, 4.3)) - 3. : p.x - 13.4;
-  if (p.x > 10.4 && p.y < 2.6) return 0.; float t = abs(abs(s + bend) - .43), o = abs(abs(length(p - vec2(-10.6, 3.2)) - 4.1) - .43) + step(p.x, -11.) * 9.;
-  return smoothstep(.1, .05, t) + .8 * smoothstep(.09, .05, o); }
 void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out float h){
   vec2 u = P.xz; float px = max(length(fwidth(u)), .0004); vec4 m = wild(u * 4.3 + 11.), g = wild(u * 17. + 3.); // m and g show only close up
   // cement with sand: cloudy, with grains and pores
@@ -209,15 +205,15 @@ void ground(vec3 P, vec4 a, vec4 b, vec4 d, inout vec3 c, out float ro, out floa
   vec2 w = u + .5 * (vec2(b.g, b.r) - .5) + .1 * (vec2(d.g, d.r) - .5) + .02 * (m.rg - .5); float where = smoothstep(.42, .54, a.g * .6 + b.r * .4), cr = where > 0. ? cracks(w * .42) : 1.;
   float line = smoothstep(.006 + px * .42, .002, cr) * where, side = smoothstep(.05, 0., cr) * where;
   c *= 1. - .3 * side * smoothstep(.4, .6, m.g); c *= 1. - .72 * max(cut, line * min(1., .4 + .003 / px));
-  // rubber, oil, dust along the walls
-  float rub = tyres(u, .12 * (a.r - .5) + .03 * (d.r - .5)) * smoothstep(.38, .6, b.g * .6 + d.g * .4); c *= 1. - .42 * rub;
+  // oil, dust along the walls
   float oil = smoothstep(.66, .72, texture(tNoise, u * .083 + .4).g * .8 + .2 * d.g); c = mix(c, c * vec3(.4, .37, .33), oil * .8);
   float wall = min(min(${f(ROOM.x)} - abs(u.x), ${f(ROOM.z)} - abs(u.y)), abs(u.x - (${f(DIVIDER.x)})) - ${f(DIVIDER.hw)}), dust = smoothstep(.9, .05, wall + 1.2 * (b.r - .5) + .4 * (d.g - .5));
-  float wet = smoothstep(.55, .66, a.r * .75 + b.g * .3), pud = smoothstep(.655, .685, a.r * .75 + b.g * .3);
+  // water stands in the lowest places and soaks into the concrete around them: wet concrete is dark but hardly shines
+  float low = a.r * .75 + b.g * .3, wet = smoothstep(.575, .635, low + .05 * (d.g - .5) + .02 * (m.g - .5)), film = smoothstep(.67, .72, low), pud = smoothstep(.715, .74, low);
   dust = max(dust * .75, smoothstep(.56, .8, d.g * .7 + m.g * .3) * .4) * (1. - wet); c = mix(c, vec3(.25, .235, .205) * (.75 + .5 * g.g), dust * .6);
-  c *= mix(1., .5, wet); ro = mix(mix(.75, .62, oil), .28, wet); ro = mix(ro, .03, pud);
+  c *= mix(vec3(1.), vec3(.35, .338, .32), wet); ro = mix(mix(.75, .62, oil), .6, wet); ro = mix(ro, .32, film); ro = mix(ro, .03, pud);
   float near = smoothstep(.006, .0015, px);
-  h = (.0012 * d.g + near * (.0007 * m.g + .00025 * g.g - .0006 * pore) - .0012 * worn - .002 * max(cut, line) * near) * (1. - .85 * wet); }
+  h = (.0012 * d.g + near * (.0007 * m.g + .00025 * g.g - .0006 * pore) - .0012 * worn - .002 * max(cut, line) * near) * (1. - .3 * wet) * (1. - .9 * film); }
 void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, out float me, out float h){
   vec2 u = f.xy + sd * 7.3; if (k < 3 || k == 6) u = abs(N.y) > .5 ? P.xz : abs(N.x) > .5 ? P.zy : P.xy;
   float face = 0.;

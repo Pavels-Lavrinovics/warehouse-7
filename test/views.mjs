@@ -3,7 +3,7 @@ export const VIEWS = {
   hall: [-17.6, 12.2, -1.22, 0], // the whole west hall
   east: [-1, 7, -1.57, 0],
   forklift: [10, 8, -1, -0.35],
-  doorway: [1, 7.3, 1.4, -0.4], // floor with tyre marks between the halls
+  doorway: [1, 7.3, 1.4, -0.4], // floor between the halls
   floor: [-9.5, 3, -1.57, -0.9], // straight down at the concrete
   crates: [2.2, 7.4, -2.3, -0.1],
   careful: [-8.2, 9.6, -2.4, -0.1],

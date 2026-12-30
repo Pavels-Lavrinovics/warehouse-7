@@ -20,6 +20,8 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 - **Crates** have whole boards only, with thin soft gaps. No broken boards, no thick black lines.
 - **Cardboard** tears only where tape was: on the seam of the lid or under the end of the tape, and only on some of the boxes.
 - **Concrete is made in code.** A photo texture was tried on the floor and looked worse, like a carpet of even grain.
+- **Water on the floor:** few puddles; wet concrete is clearly darker than dry concrete.
+- **Forklift tyre marks** are removed for now, because they ran into columns and barriers. They will be drawn again later.
 - **Wall paint** is slightly matte, not mirror-like.
 - **The wind** sound stays as it is.
 - The dust floating in the air is liked; keep it.
@@ -35,8 +37,9 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 
 1. Texture rework, one kind of object at a time: barrels, forklift. They are still almost flat colour.
 2. Weapon and hands.
-3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
-4. New features, first a hostage.
+3. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
+4. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
+5. New features, first a hostage.
 
 Ideas that were offered but not decided: an "Ultra" quality with 1440 lines.
 
