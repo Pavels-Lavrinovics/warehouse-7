@@ -1,4 +1,5 @@
 // Old notices and posters: drawn into a texture atlas, then glued onto the walls by the level shader.
+// The crates carry shipping labels from the same atlas.
 // Every group of sheets is used once; if the same sheet hangs in two places, it is worn differently.
 import { OFFICE, DIVIDER, ROOM } from '../level.js';
 import { decalTexture, onWall } from './decals.js';
@@ -216,6 +217,57 @@ const SHEETS = {
   }],
 }; // prettier-ignore
 
+// A shipping label on a crate. Two made-up carriers with forms of their own; every label has its own numbers.
+const field = (g, w, name, text, x, y, size = 0.05) => {
+  line(g, w, name, y, 0.026, SANS, FADED, 'normal', x, 'left');
+  line(g, w, text, y + 0.022 + size * 0.55, size, SANS, INK, 'bold', x, 'left');
+};
+function barcode(g, w, x, y, width, height) {
+  for (let t = 0; t < width;) {
+    const b = [0.004, 0.004, 0.008, 0.012][(R() * 4) | 0];
+    if (t + b < width) bar(g, w, x + t, y, b, height);
+    t += b + [0.004, 0.006, 0.01][(R() * 3) | 0];
+  }
+}
+const label = ({ form, no, to, town, kg, part, date }) => [
+  0.6,
+  form ? '#d6d1bf' : '#dcdad2',
+  (g, w) => {
+    if (form) {
+      // an orange band on the left, the code at the bottom
+      bar(g, w, 0, 0, 0.13, 0.6, '#a8602a');
+      g.save();
+      g.translate(0.065 * w, 0.3 * w);
+      g.rotate(-Math.PI / 2);
+      line(g, w, 'DZELZKRAVA', 0, 0.075, HEAVY, '#d3ccb8', 'normal', 0);
+      g.restore();
+      field(g, w, 'SAŅĒMĒJS', to, 0.17, 0.045, 0.062);
+      line(g, w, town, 0.155, 0.038, SANS, INK, 'normal', 0.17, 'left');
+      bar(g, w, 0.17, 0.195, 0.79, 0.004);
+      field(g, w, 'BRUTO', `${kg} kg`, 0.17, 0.225, 0.07);
+      field(g, w, 'VIETA', part, 0.5, 0.225, 0.07);
+      field(g, w, 'DATUMS', date, 0.74, 0.225, 0.045);
+      barcode(g, w, 0.17, 0.345, 0.79, 0.16);
+      line(g, w, no, 0.545, 0.042, TYPE, INK, 'bold', 0.565);
+      return;
+    }
+    // a ruled form with the code on the right
+    line(g, w, 'ZIEMEĻU TRANSPORTS', 0.055, 0.055, SANS, BLUE, 'bold', 0.04, 'left');
+    bar(g, w, 0, 0.1, 1, 0.006);
+    field(g, w, 'NOSŪTĪTĀJS', 'Noliktava 7', 0.04, 0.125, 0.045);
+    bar(g, w, 0, 0.205, 0.62, 0.004);
+    field(g, w, 'SAŅĒMĒJS', to, 0.04, 0.23, 0.062);
+    line(g, w, town, 0.342, 0.038, SANS, INK, 'normal', 0.04, 'left');
+    bar(g, w, 0, 0.385, 1, 0.004);
+    field(g, w, 'BRUTO', `${kg} kg`, 0.04, 0.41, 0.085);
+    field(g, w, 'VIETA', part, 0.4, 0.41, 0.085);
+    field(g, w, 'DATUMS', date, 0.66, 0.41, 0.05);
+    line(g, w, no, 0.545, 0.036, TYPE, INK, 'bold', 0.66, 'left');
+    bar(g, w, 0.62, 0.1, 0.004, 0.285);
+    barcode(g, w, 0.66, 0.135, 0.3, 0.215);
+  },
+];
+
 // a closed shape around the sheet: torn = how much of every side is missing, as [side, from, to, depth]
 function edge(w, h, torn, grow) {
   const p = new Path2D(),
@@ -245,9 +297,8 @@ function edge(w, h, torn, grow) {
 }
 
 // one old sheet: print, stains, folds, torn edges with white fibres, a shadow on the wall
-function sheet(g, name, cx, cy, w, turn, wear) {
-  const [ratio, color, print] = SHEETS[name],
-    h = w * ratio,
+function sheet(g, [ratio, color, print], cx, cy, w, turn, wear, stains = 16, tears = 2 + wear * 5) {
+  const h = w * ratio,
     c = document.createElement('canvas');
   c.width = Math.ceil(w);
   c.height = Math.ceil(h);
@@ -259,7 +310,7 @@ function sheet(g, name, cx, cy, w, turn, wear) {
   p.globalAlpha = 1;
   p.globalCompositeOperation = 'source-atop';
   // yellow and dirty spots, water marks
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < stains; i++) {
     const x = R(0, w),
       y = R(0, h),
       r = R(0.1, 0.55) * w,
@@ -290,7 +341,7 @@ function sheet(g, name, cx, cy, w, turn, wear) {
   for (let i = 0; i < 7; i++) crease(R(0, w), R(0, h), R(0, w), R(0, h), R(0.08, 0.28));
 
   const torn = [];
-  for (let i = 0; i < 2 + wear * 5; i++) {
+  for (let i = 0; i < tears; i++) {
     const from = R(-0.25, 0.85);
     torn.push([(R() * 4) | 0, from, from + R(0.15, 0.3 + wear * 0.7), R(0.03, 0.08 + wear * 0.55), R(0, 90)]);
   }
@@ -348,6 +399,18 @@ const PAPERS = [
   [[['garage', 0.5, 0.5, 0.58, 0.09, 1]], [0, 1, -ROOM.x, 6.95, 1.68, 0.38]],
 ]; // prettier-ignore
 
+// Labels take the last row of the atlas, two in every place: [what is written, turn, number of torn places, where it is stuck]
+const LABELS = [
+  [{ form: 0, no: 'ZT 40718-26', to: 'SIA Vējupe', town: 'Dokmuiža, Ostas iela 12', kg: 118, part: '1/2', date: '14.03.' }, -0.03, 0, [0, -1, 2.8, 9.74, 0.76, 0.46]],
+  [{ form: 1, no: '5 903 117 264', to: 'Darbnīca Nr. 3', town: 'Upesgals, 4. vārti', kg: 86, part: '3/4', date: '02.04.' }, 0.05, 1, [2, -1, 8.9, 4.5, 0.6, 0.5]],
+  [{ form: 1, no: '5 903 098 551', to: 'SIA Rīts un Ko', town: 'Priedkalni, Stacijas iela 5', kg: 64, part: '1/1', date: '27.03.' }, -0.06, 0, [0, -1, -10.1, 10.38, 1.78, 0.46]],
+  [{ form: 0, no: 'ZT 39902-11', to: 'Kuģu remonts', town: 'Dokmuiža, 2. piestātne', kg: 131, part: '2/5', date: '08.02.' }, 0.02, 1, [0, 1, -15.8, 1.33, 0.8, 0.46]],
+  [{ form: 0, no: 'ZT 41155-03', to: 'SIA Liepzars', town: 'Upesgals, Dzirnavu iela 30', kg: 97, part: '4/4', date: '21.03.' }, 0.07, 0, [2, 1, -8.9, -4.92, 0.66, 0.46]],
+  [{ form: 1, no: '5 903 121 840', to: 'Noliktava 12', town: 'Upesgals, 1. rampa', kg: 142, part: '2/2', date: '11.04.' }, -0.02, 1, [0, -1, 8, 1.2, 0.86, 0.5]],
+  [{ form: 0, no: 'ZT 40733-18', to: 'Elektrocehs', town: 'Priedkalni, Rūpnīcas iela 1', kg: 73, part: '1/3', date: '16.03.' }, -0.08, 0, [2, 1, 2.8, 8.735, 0.46, 0.4]],
+]; // prettier-ignore
+const slot = (i) => [(i >> 1) * C, S - C + ((i % 2) * C) / 2]; // left and top corner, C wide and C / 2 high
+
 export function paperTexture() {
   const c = document.createElement('canvas');
   c.width = S;
@@ -356,10 +419,20 @@ export function paperTexture() {
   PAPERS.forEach(([sheets], i) => {
     const x = (i % N) * C,
       y = ((i / N) | 0) * C;
-    for (const [name, cx, cy, w, turn, wear] of sheets) sheet(g, name, x + cx * C, y + cy * C, w * C, turn, wear);
+    for (const [name, cx, cy, w, turn, wear] of sheets)
+      sheet(g, SHEETS[name], x + cx * C, y + cy * C, w * C, turn, wear);
+  });
+  LABELS.forEach(([text, turn, torn], i) => {
+    const [x, y] = slot(i);
+    sheet(g, label(text), x + C / 2, y + C / 4, C * 0.72, turn, 0, 5, torn);
   });
   return decalTexture(c);
 }
 
-export const paperQuads = () =>
-  PAPERS.map(([, place], i) => onWall(place, 1, [(i % N) / N, 1 - (((i / N) | 0) + 1) / N, 1 / N, 1 / N]));
+export const paperQuads = () => [
+  ...PAPERS.map(([, place], i) => onWall(place, 1, [(i % N) / N, 1 - (((i / N) | 0) + 1) / N, 1 / N, 1 / N])),
+  ...LABELS.map(([, , , place], i) => {
+    const [x, y] = slot(i);
+    return onWall(place, 0.5, [x / S, 1 - (y + C / 2) / S, C / S, C / 2 / S]);
+  }),
+];

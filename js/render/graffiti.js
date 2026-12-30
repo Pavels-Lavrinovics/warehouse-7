@@ -11,38 +11,8 @@ DRAWINGS.pentagram = [
   ['#d8201a', 8, 'M194 214C214 158 238 92 259 17C276 76 300 146 327 219C278 180 218 134 146 99C214 96 291 97 371 91C311 131 247 172 184 221'],
 ]; // prettier-ignore
 
-// Marks on the crates in Latvian, sprayed through a stencil: lines of text in a 512 x 256 frame, ^ is an arrow
-const INK = '#1a1917';
-const STENCILS = {
-  up: ['^ AUGŠA ^'],
-  careful: ['NEAPGĀZT'],
-  store: ['NOLIKTAVA 7', 'VIETA 14'],
-  weight: ['BRUTO 120 KG', 'NETO 96 KG'],
-};
-function stencil(g, lines) {
-  const size = lines.length > 1 ? 84 : 120;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = g.shadowColor = INK;
-  g.shadowBlur = 3;
-  g.font = `bold ${size}px "Arial Narrow", Arial, sans-serif`;
-  lines.forEach((text, n) => {
-    const y = 128 + (n - (lines.length - 1) / 2) * size * 1.15,
-      w = Math.min(470, g.measureText(text).width);
-    if (text.includes('^')) {
-      for (const x of [70, 442]) g.fill(new Path2D(`M${x} 66l34 44h-22v80h-24v-80h-22z`));
-      g.fillText(text.replace(/[ ^]/g, ''), 256, y, 290);
-    } else g.fillText(text, 256, y, 470);
-    // thin bridges that hold the stencil together
-    g.globalCompositeOperation = 'destination-out';
-    g.shadowBlur = 0;
-    const from = text.includes('^') ? 120 : 256 - w / 2,
-      step = (512 - 2 * from) / text.replace(/[ ^]/g, '').length;
-    for (let x = from + step / 2; x < 512 - from; x += step) g.fillRect(x - 2.5, y - size / 2, 5, size);
-    g.globalCompositeOperation = 'source-over';
-    g.shadowBlur = 3;
-  });
-}
+// this side up, on one of the crates
+DRAWINGS.up = [['#1a1917', 0, 'M204 66l34 44h-22v80h-24v-80h-22zM308 66l34 44h-22v80h-24v-80h-22z']];
 
 const S = 2048; // atlas size
 
@@ -76,11 +46,7 @@ const GROUPS = [
   { at: [0, -1, ROOM.x, 12.1, 1.3, 2.4], atlas: [768, 1280, 768], items: [['good', 0, 0, 2.1, -0.06]] },
   { at: [2, 1, -9.98, -12.3, 1.45, 3.4], atlas: [0, 1664, 768], items: [['style', 0, 0, 3.3, 0.05]] }, // container
   { at: [0, -1, OFFICE.x, -8.3, 1.75, 3.2], atlas: [768, 1664, 768], items: [['reader', 0, 0, 2.9, -0.05]] },
-  // crates
-  { at: [0, -1, 3.5, 9.6, 1.72, 0.84], atlas: [1024, 512, 512], items: [['up', 0, 0, 0.72, 0]] },
-  { at: [0, -1, -10.1, 10.5, 1.66, 0.84], atlas: [1536, 512, 512], items: [['careful', 0, 0, 0.8, 0.02]] },
-  { at: [2, -1, 8.9, 4.7, 0.66, 0.98], atlas: [0, 512, 512], items: [['store', 0, 0, 0.9, -0.03]] },
-  { at: [0, 1, -15.8, 1.6, 0.6, 0.98], atlas: [512, 512, 512], items: [['weight', 0, 0, 0.9, 0.02]] },
+  { at: [0, -1, 3.5, 9.6, 1.87, 0.84], atlas: [1024, 512, 512], items: [['up', 0.19, 0, 0.72, 0]] }, // crate
   { at: [1, 1, 0, 12.6, -10.2, 4.8], atlas: [1024, 0, 1024], items: [['pentagram', 0, 0, 4.7, 0.16]] }, // office floor
 ];
 
@@ -102,8 +68,7 @@ export function graffitiTexture() {
       g.setTransform(k, 0, 0, k, x + w / 2 + right * metre, y + w / 4 - up * metre);
       g.rotate(turn);
       g.translate(-frame / 2, -frame / 4);
-      if (STENCILS[name]) stencil(g, STENCILS[name]);
-      for (const [color, line, d] of DRAWINGS[name] || []) {
+      for (const [color, line, d] of DRAWINGS[name]) {
         const path = new Path2D(d);
         g.strokeStyle = g.fillStyle = g.shadowColor = color;
         g.shadowBlur = line * 0.8 * k; // soft edge of a spray can

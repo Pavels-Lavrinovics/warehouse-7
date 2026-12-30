@@ -6,7 +6,7 @@ export const VIEWS = {
   doorway: [1, 7.3, 1.4, -0.4], // floor between the halls
   floor: [-9.5, 3, -1.57, -0.9], // straight down at the concrete
   crates: [2.2, 7.4, -2.3, -0.1],
-  careful: [-8.2, 9.6, -2.4, -0.1],
+  label: [1.5, 9.7, -1.57, -0.3], // a crate with a shipping label
   racks: [3.5, -4, 0.1, 0],
   cartons: [3.5, -9.6, 1.4, 0.05], // cardboard boxes on the racks
   carton: [2.75, -9.2, 1.5, -0.35], // the same, close up
