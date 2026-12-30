@@ -335,6 +335,7 @@ export class FX {
           .add(V(rand(-sp, sp), rand(-sp, sp), rand(-sp, sp)));
     const wood = kind === K.WOOD || kind === K.CARD,
       metal = kind === K.CORR || kind === K.METAL || kind === K.DARK,
+      barrel = metal && box?.vis === false, // only their collision boxes are hidden
       brick = kind === K.BRICK;
     const col = brick ? [0.42, 0.33, 0.28] : wood ? [0.42, 0.35, 0.25] : [0.55, 0.54, 0.5];
     if (!metal) {
@@ -392,7 +393,12 @@ export class FX {
         metal ? 0.06 : wood ? 0.085 : brick ? rand(0.2, 0.32) : rand(0.16, 0.25),
         metal ? 2 : wood ? 1 : 0,
       );
-    if (!exit) this.audio.play(metal ? 'metal' : wood ? 'wood' : 'concrete', { pos: p, g: VOLUME.impact, wet: 0.5 });
+    if (!exit)
+      this.audio.play(barrel ? 'barrel' : metal ? 'metal' : wood ? 'wood' : 'concrete', {
+        pos: p,
+        g: metal ? VOLUME.impactMetal : VOLUME.impact,
+        wet: 0.5,
+      });
   }
   blood(p, dir) {
     for (let i = 0; i < 7; i++)

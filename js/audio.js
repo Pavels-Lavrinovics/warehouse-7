@@ -3,7 +3,24 @@ import { VOLUME } from './config.js';
 import { SKYLIGHTS } from './level.js';
 
 // number of recordings: sounds/step-1.wav and so on, cut with tools/cut-sound.py
-const RECORDED = { step: 10, puddle: 6 };
+const RECORDED = {
+  step: 10,
+  puddle: 6,
+  shot: 3,
+  ak: 3,
+  selector: 2,
+  trigger: 3,
+  magOut: 3,
+  magIn: 3,
+  bolt: 3, // the trigger recording, slowed down
+  shell: 6,
+  flesh: 3,
+  concrete: 3,
+  metal: 3,
+  barrel: 3,
+  whiz: 6,
+};
+const INSTEAD = { puddle: 'step', barrel: 'metal', selector: 'click', trigger: 'click' }; // these are not synthesised, so until they are loaded
 
 const N = () => Math.random() * 2 - 1;
 export class Sound {
@@ -275,7 +292,7 @@ export class Sound {
   play(name, { g = 1, pos = null, rate = 1, wet = 0.3, occl = false, delay = 0 } = {}) {
     if (!this.on || this.c.state !== 'running') return;
     const c = this.c,
-      L = this.b[name] ?? this.b.step, // a puddle sounds like a dry step until its recording is loaded
+      L = this.b[name] ?? this.b[INSTEAD[name]],
       s = c.createBufferSource();
     s.buffer = L[(Math.random() * L.length) | 0];
     s.playbackRate.value = rate * (1 + N() * 0.035);

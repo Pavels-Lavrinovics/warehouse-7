@@ -75,11 +75,12 @@ export const VOLUME = {
   stepSprint: 1,
   stepWalk: 0.55,
   stepCrouch: 0.16,
-  shot: 1.1,
-  enemyShot: 1.5,
+  shot: 1.43,
+  enemyShot: 1.9,
   enemyStep: 0.5, // standing still; faster is louder
   whiz: 1.5, // a bullet passing by
   impact: 0.75,
+  impactMetal: 0.975, // sheet metal and barrels
 };
 
 export const IMAGE = {

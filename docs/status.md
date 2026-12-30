@@ -32,18 +32,20 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 2. Surfaces: irregular water streaks, no repeating noise, no torn reflections, close-up detail on walls and shelves.
 3. Graffiti, old notices, litter on the floor, explore mode.
 4. Texture rework: wooden crates, concrete floor, cardboard boxes.
-5. Recorded footsteps on concrete and in puddles, for the player and the enemies.
+5. Recorded sounds: footsteps on concrete and in puddles, the M4, its reload, bolt (the trigger recording slowed down to 0.65), fire selector and empty trigger, the rifles of the enemies, casings, bullets hitting and passing by. Still synthesised: hits on wood.
 
 ## Next
 
-1. Texture rework, one kind of object at a time: barrels, forklift. They are still almost flat colour.
-2. Weapon and hands.
-3. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
-4. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
-5. More recorded sounds from the author: reload, M4 shot, casings, impacts, bullets passing by. The recordings are previews from Soundstripe: before anything is published, replace them with licensed downloads and check that the licence covers a public game and a public repository.
-6. New features, first a hostage.
+1. Marks on the wooden crates: remove the words (`STENCILS` in `graffiti.js`), keep only the arrows up where they are now, and stick a logistics label on the crates.
+2. Texture rework, one kind of object at a time: barrels, forklift. They are still almost flat colour.
+3. Weapon and hands.
+4. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
+5. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
+6. Recordings for the sounds that are still synthesised. The present recordings are previews from Soundstripe: before anything is published, replace them with licensed downloads and check that the licence covers a public game and a public repository.
+7. Bullet holes in the roof: a shot at the ceiling leaves a hole that daylight comes through, with the same glare and halo as the windows, in proportion to the size of the hole.
+8. New features, first a hostage.
 
-Ideas that were offered but not decided: an "Ultra" quality with 1440 lines.
+Ideas that were offered but not decided: a suppressor for the M4 (the author found its sound: `m4-fire-single-bass-echo`, bass +2 dB below 220 Hz, 0.26 s long); an "Ultra" quality with 1440 lines.
 
 ## Performance budget
 

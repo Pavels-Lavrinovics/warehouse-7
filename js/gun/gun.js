@@ -114,7 +114,7 @@ export class Gun {
     this.auto = !this.auto;
     this.sw = 1;
     this.hud = 2;
-    this.G.audio.play('click', { g: 0.5 });
+    this.G.audio.play('selector', { g: 0.5 });
   }
   shoot() {
     const { fx, audio, player } = this.G;
@@ -205,7 +205,7 @@ export class Gun {
     if (inp.fire && can && this.cd <= 0 && (this.auto || !this.held)) {
       if (this.chamber && !this.locked) this.shoot();
       else if (!this.held) {
-        audio.play('click', { g: 0.6 });
+        audio.play('trigger', { g: 0.6 });
         this.hud = 2;
         if (this.mags > 0) this.dry = 0.25;
       }
