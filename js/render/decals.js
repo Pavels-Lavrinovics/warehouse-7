@@ -1,6 +1,6 @@
 // Flat pictures on the walls and the floor: graffiti and paper
 import * as THREE from 'three';
-import { boxes } from '../level.js';
+import { boxes, SHOW } from '../level.js';
 
 export function decalTexture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
@@ -24,6 +24,7 @@ export function onWall([ax, s, at, along, y, w], ratio, uv) {
         Math.abs((s > 0 ? b.b : b.a)[ax] - at) < 1e-3 &&
         b.a[o] <= along - w / 2 && b.b[o] >= along + w / 2 && b.a[t] <= y - h && b.b[t] >= y + h, // prettier-ignore
     );
+  if (i < 0 && SHOW) return null; // the thing it is stuck to is hidden
   if (i < 0) throw new Error(`a picture hangs off a wall at ${[ax, at, along]}`);
   const flip = ax === 0 ? -s : s; // text reads from left to right for someone facing the wall
   const corners = [

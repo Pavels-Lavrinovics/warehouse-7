@@ -83,4 +83,6 @@ export function graffitiTexture() {
 }
 
 export const graffitiQuads = () =>
-  GROUPS.map(({ at, atlas: [x, y, w] }) => onWall(at, 0.5, [x / S, 1 - (y + w / 2) / S, w / S, w / 2 / S]));
+  GROUPS.map(({ at, atlas: [x, y, w] }) => onWall(at, 0.5, [x / S, 1 - (y + w / 2) / S, w / S, w / 2 / S])).filter(
+    Boolean,
+  );

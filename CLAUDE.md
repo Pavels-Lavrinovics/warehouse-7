@@ -22,6 +22,7 @@ npm run test:golden -- --scene gun               # a single scene
 npm run test:bot -- --fights 50                  # crashes and win rate; 300 fights by default
 npm run test:bot -- --difficulty hard            # run the three difficulties in parallel to save time
 npm run shots -- --view floor,hall               # pictures before and after, last commit against the working tree
+SHOW=crates,barrels npm run bake                 # light for ?show=crates,barrels, under a minute; SHOW= is the empty building
 npm run map                                      # plan of the warehouse from above, divided into blocks
 npm run gpu                                      # what each part of a frame costs on the real graphics card
 npm run gpu -- --ref HEAD                        # is the frame slower than in the last commit?
@@ -73,11 +74,13 @@ Balance and volume numbers (damage, speeds, recoil, enemy behaviour, difficulty,
 `js/level.js` is the single source of world geometry, and is imported by both the game and the Node baker, so it must not import Three.js or touch the DOM.
 
 - `boxes` are axis-aligned and drive everything: rendering, collision, `ray()`, navigation and the lightmap. `thin`, `beams`, `cyls` and `panes` are visual only (barrels add an invisible box for collision).
-- Box flags: `vis: false` is not drawn, `bake: false` gets no lightmap, `ghost: true` blocks movement but is ignored by `ray(..., skipGhost = true)`.
+- Box flags: `vis: false` is not drawn, `bake: false` gets no lightmap, `ghost: true` blocks movement but is ignored by `ray(..., skipGhost = true)`, `model: true` keeps collision, its place in the lightmap and its shadow, but something else draws it (the forklift) and bullets leave no marks on it.
 - `ray()` returns a boolean and writes its result to the shared mutable `hit` object. Copy it before anything else can cast a ray.
 - `rnd()` is a seeded sequence, so adding or removing a call changes all later random props.
 
 The lightmap atlas layout (`faces`, `AW`, `AH`) is derived from `boxes` at load time, while `js/lightdata.js` holds texels for the layout at bake time. **Any change to `boxes`, the face layout or the probe grid `PV` requires `npm run bake`**, otherwise lighting is scrambled or the texture size does not match. `js/lightdata.js` is a generated 1.4 MB file of base64: do not read or edit it.
+
+Every object has a `group` (`GROUPS` in `js/level.js`). `?show=crates,barrels` opens the game with the building and only these groups, `?show=` with the empty building; the light for each set is baked into `js/stage/` (git-ignored), with the names in the same order as in the address. Use `shown(group)` for anything drawn outside `boxes`.
 
 Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `OFFICE`, `SKYLIGHTS`, `PLAYER_START`, `ENEMY_SPAWNS`) are constants at the top of `js/level.js`. Navigation, the baker, sounds and the GLSL reflections in `env()` read them from there; do not repeat the numbers elsewhere. `env()` still assumes the shape of this building: two halls, one office in a corner, evenly spaced windows.
 
@@ -89,7 +92,8 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - Values passed to `hash()` in `surf()` must be rounded first (see `crate()`): interpolated attributes differ slightly between pixels, and `hash()` turns that into black dots.
 - Everything else uses `dynMat()`, lit by the volume probes. Its geometry must go through `paint()` (adds `aCol` and `aM`) and is combined with `merge()`.
 - `graffiti.js` and `papers.js` (old notices and posters) draw texture atlases on a canvas and list the places on the walls (`decals.js`, which throws if one hangs off its wall); the quads reuse the wall shader with `GRAFFITI` defined, so paint gets the same light and wear. `drawings.js` holds the author's own drawings exported from Figma as SVG paths. Use every drawing once: repeats are noticed. `debris.js` scatters litter with its own random sequence; it has no collision and needs no bake.
-- `barrels.js` builds the steel drums from `cyls`; their paint and rust are `barrel()` in `shaders.js`, compiled into the `dynMat` shader with `BARREL` defined. They are not in the baked light, so they bring their own shadow for the floor.
+- `barrels.js` builds the steel drums from `cyls`; their paint and rust are `barrel()` in `shaders.js`, compiled into the `dynMat` shader with `BARREL` defined. They are not in the baked light, so they bring their own shadow for the floor (`shadowMat`).
+- `forklift.js` builds the forklift from parts with a material number each; `machine()` in `shaders.js` (`MACHINE` defined) shades them. `occlusion.js` gives it soft shadows on itself and on the floor: a small grid around the object, filled at start-up from the boxes in `SOLID`. Move its boxes in `level.js` and the model together.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.
 - Very bright colours go through `pack()` from the `RANGE` chunk before `gl_FragColor`, otherwise antialiasing leaves stairs on window edges. `Post` restores the brightness with `unpack()` for bloom and motion blur, so a bright effect written without `pack()` glows too much.

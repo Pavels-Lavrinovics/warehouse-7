@@ -1,12 +1,13 @@
 // Builds the level: boxes with baked light, details, glass, sky, dust
 import * as THREE from 'three';
-import { boxes, thin, beams, panes, faces, AW, AH } from '../level.js';
+import { boxes, thin, beams, panes, faces, AW, AH, shown } from '../level.js';
 import { U } from './uniforms.js';
 import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
 import { graffitiTexture, graffitiQuads } from './graffiti.js';
 import { paperTexture, paperQuads } from './papers.js';
 import { barrels } from './barrels.js';
+import { forklift } from './forklift.js';
 import { debris } from './debris.js';
 
 export function buildWorld(scene) {
@@ -52,7 +53,7 @@ export function buildWorld(scene) {
         I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => k + base));
       }
   };
-  boxes.forEach((b, i) => b.vis && add(b, i, (i * 0.618) % 1));
+  boxes.forEach((b, i) => b.vis && !b.model && add(b, i, (b.n * 0.618) % 1));
   thin.forEach((b, i) => add(b, -1, (i * 0.618) % 1));
   const g = new THREE.BufferGeometry();
   const A = (k, a, s) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, s));
@@ -92,7 +93,7 @@ export function buildWorld(scene) {
         G.aCol.push(...b.col);
         G.aLm.push((f.x + 0.5 + p * (f.nu - 1)) / AW, (f.y + 0.5 + q * (f.nv - 1)) / AH);
         G.aF.push(pos[o] - b.a[o], pos[1] - b.a[1], b.b[o] - b.a[o], b.b[1] - b.a[1]);
-        G.aK.push(b.kind, (i * 0.618) % 1);
+        G.aK.push(b.kind, (b.n * 0.618) % 1);
         G.aG.push(...uv);
       }
       gx.push(...[0, 1, 2, 0, 2, 3].map((k) => k + base));
@@ -119,10 +120,11 @@ export function buildWorld(scene) {
     gmesh.renderOrder = order; // after the walls, before bullet marks
     scene.add(gmesh);
   };
-  decals(graffitiQuads(), graffitiTexture(), {}, 0.5);
+  if (shown('graffiti')) decals(graffitiQuads(), graffitiTexture(), {}, 0.5);
   const papers = paperTexture();
-  decals(paperQuads(), papers, { PAPER: 1 }, 0.6);
-  barrels(scene, papers);
+  if (shown('papers')) decals(paperQuads(), papers, { PAPER: 1 }, 0.6);
+  if (shown('barrels')) barrels(scene, papers);
+  if (shown('forklift')) forklift(scene);
 
   // beams, rubble
   const gs = [],
@@ -139,7 +141,7 @@ export function buildWorld(scene) {
     x.applyMatrix4(M.compose(a.add(e).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
     gs.push(paint(x, hex(b.col), 0.85, 0));
   }
-  gs.push(...debris());
+  if (shown('litter')) gs.push(...debris());
   const pm = new THREE.Mesh(merge(gs), worldDyn);
   pm.frustumCulled = false;
   pm.name = 'beams, litter';

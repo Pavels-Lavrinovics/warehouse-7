@@ -216,6 +216,11 @@
         display: none;
       }
     </style>
+    <script>
+      // ?show=crates,barrels leaves only these groups in the building, see js/level.js
+      const show = new URLSearchParams(location.search).get('show');
+      if (show !== null) globalThis.SHOW = show.split(',').filter(Boolean);
+    </script>
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js" } }
     </script>

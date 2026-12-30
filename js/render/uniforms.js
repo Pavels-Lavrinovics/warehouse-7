@@ -1,7 +1,8 @@
 // Baked light and noise textures, and the uniforms shared by all materials
 import * as THREE from 'three';
-import { AW, AH, PV } from '../level.js';
-import { LM, PR } from '../lightdata.js';
+import { AW, AH, PV, SHOW } from '../level.js';
+
+const { LM, PR } = await import(SHOW ? `../stage/${SHOW.join('-') || 'empty'}.js` : '../lightdata.js');
 
 // ---- baked data ----
 function decode(b64) {

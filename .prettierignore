@@ -1,5 +1,6 @@
 # Generated
 js/lightdata.js
+js/stage/
 package-lock.json
 test/golden/
 test/golden-actual/

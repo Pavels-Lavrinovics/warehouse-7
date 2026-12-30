@@ -1,6 +1,8 @@
 // GLSL for the level and for moving objects
 import { IMAGE } from '../config.js';
-import { panes, PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE } from '../level.js';
+import { panes, PV, SKYLIGHTS, ROOM, WIN, WINDOWS_X, WINDOWS_Z, GATE, DIVIDER, OFFICE, FORKLIFT } from '../level.js';
+
+import { OCCLUSION } from './occlusion.js';
 
 const f = (x) => x.toFixed(2); // a GLSL float
 // 1 between the sides of the windows of a wall, u runs along it
@@ -386,24 +388,74 @@ float barrel(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out float
   float low = lid ? 0. : smoothstep(.3, 0., y);
   // paint: faded in patches, dull with dirt
   vec3 k = c * (.7 + .6 * a.g); k = mix(k, vec3(dot(k, vec3(.35, .5, .15))) * 1.5 + .012, .15 + .45 * smoothstep(.42, .62, a.r * .6 + b.r * .4));
-  if (vKind > .5 && vKind < 1.5 && !lid) k = mix(k, vec3(.36, .355, .32) * (.75 + .5 * a.g), smoothstep(.003, .0, abs(y - .44) - .085));
+  float oily = step(9.5, vKind), mark = vKind - 10. * oily;
+  if (mark > .5 && mark < 1.5 && !lid) k = mix(k, vec3(.36, .355, .32) * (.75 + .5 * a.g), smoothstep(.003, .0, abs(y - .44) - .085));
   k *= .82 + .36 * b.g; k = mix(k, k * .6 + vec3(.012, .011, .009), low * .7 * smoothstep(.3, .6, b.r)); 
   // rust eats the paint from the rims, the hoops and the bottom
   float n = .42 * a.r + .33 * b.r + .25 * b.g + .12 * (d.g - .5), ru = n + .1 * low + .11 * rim + .05 * hoop + .13 * age - (lid ? .65 : .715);
   float bare = smoothstep(0., .012, ru), lip = smoothstep(-.03, 0., ru) * (1. - bare);
   // and runs down in streaks
   if (!lid) { float s = around(5., .22, sd + .1, p, g).g * .6 + around(13., .5, sd + .8, p, g).g * .4;
-    float run = smoothstep(.47, .68, s) * max(below(y, .86, .16), .8 * max(below(y, .575, .07), below(y, .295, .08))); k = mix(k, k * vec3(.5, .3, .19) + vec3(.012, .005, .001), run * .85); }
+    float run = smoothstep(.56, .7, s) * smoothstep(.42, .56, a.b * .5 + b.r * .5) * max(below(y, .86, .16), .8 * max(below(y, .575, .07), below(y, .295, .08))); k = mix(k, k * vec3(.5, .3, .19) + vec3(.012, .005, .001), run * .85); }
   k = mix(k, k * vec3(.62, .45, .33), lip * .8);
   vec3 rust = mix(vec3(.062, .032, .021), vec3(.17, .075, .034), smoothstep(.35, .68, .5 * b.g + .5 * d.g)) * (.65 + .7 * d.a);
   c = mix(k, rust, bare); ro = mix(.5 + .22 * a.r + .15 * low, .95, bare); me = 0.;
   // steel shows where the drum was rolled and dragged
   float worn = max(hoop, .7 * rim) * smoothstep(.5, .62, .5 * d.g + .5 * b.r) * (1. - bare); c = mix(c, vec3(.17, .165, .16), worn * .75); me = worn * .5; ro = mix(ro, .5, worn);
   h = .0009 * (1. - bare) + .0011 * d.g * bare + .0004 * b.g;
-  if (vKind > 1.5 && !lid) { float t = fract(vB.w / 6.28319 - p.x + .5) - .5; vec2 u = vec2(t * 1.8 / .42, (y - .44) / .21); vec4 w = textureGrad(tLabel, uSlot.xy + clamp(u + .5, 0., 1.) * uSlot.zw, -vec2(g.x, -g.y) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw, -vec2(g.z, -g.w) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw);
+  if (mark > 1.5 && !lid) { float t = fract(vB.w / 6.28319 - p.x + .5) - .5; vec2 u = vec2(t * 1.8 / .42, (y - .44) / .21); vec4 w = textureGrad(tLabel, uSlot.xy + clamp(u + .5, 0., 1.) * uSlot.zw, -vec2(g.x, -g.y) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw, -vec2(g.z, -g.w) * vec2(1.8 / .42, 1.8 / .21) * uSlot.zw);
     if (max(abs(u.x), abs(u.y)) < .5 && w.a > .01) { float on = w.a * (1. - .85 * smoothstep(-.02, .01, ru)); c = mix(c, pow(w.rgb / w.a, vec3(2.2)) * (.6 + .5 * b.g), on); ro = mix(ro, .85, on); } }
-  if (lid) { float dust = smoothstep(.3, .6, a.r * .5 + b.g * .5); c = mix(c, vec3(.13, .125, .115), dust * .55); ro = mix(max(ro, .7), .92, dust); return mix(1., .45, smoothstep(.235, .276, r)); }
+  // old oil: a pool around the bung, over the rim and down the side
+  float oil = 0.;
+  if (oily > .5) { vec2 at = vec2(cos(vB.w), sin(vB.w)); float edge = .5 * b.r + .3 * b.g + .2 * d.g - .5;
+    if (lid || r < .279) oil = smoothstep(.012, -.004, length((q - at * .215) * mat2(at.x, -at.y, at.y, at.x) * vec2(.8, 1.)) - .085 - .34 * edge);
+    else { float t = abs(fract(vB.w / 6.28319 - p.x + .5) - .5) * 1.8, s = around(17., .16, sd + .4, p, g).g * .7 + around(41., .3, sd + .9, p, g).g * .3, len = .62 * smoothstep(.36, .66, s) * smoothstep(.13, .02, t);
+      oil = smoothstep(.02, -.01, .885 - y - len - .03 * edge) * smoothstep(.13, .11, t); }
+    c = mix(c, vec3(.0075, .0068, .006) * (.7 + .8 * d.g), oil * .95); ro = mix(ro, .42 + .2 * b.r, oil); me *= 1. - oil; h = mix(h, .0002 * b.g, oil); }
+  if (lid) { float dust = (1. - .8 * oil) * smoothstep(.3, .6, a.r * .5 + b.g * .5); c = mix(c, vec3(.13, .125, .115), dust * .55); ro = mix(max(ro, .7), .92, dust); return mix(1., .45, smoothstep(.235, .276, r)); }
   return mix(.42, 1., smoothstep(-.02, .22, y)); }
+#endif
+`;
+
+// The forklift: what every part is made of, see the list of materials in forklift.js. Returns how open the place is to light.
+const OCCLUSION_IF = `#ifdef MACHINE\n${OCCLUSION}#endif\n`;
+const MACHINE = /* glsl */ `
+#ifdef MACHINE
+varying float vKind; uniform sampler2D tLabel;
+float machine(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out float h){
+  int k = int(vKind + .5); vec3 w = abs(N); vec2 u = w.x > w.y && w.x > w.z ? P.zy : w.y > w.z ? P.xz : P.xy, ux = dFdx(P.xy), uy = dFdy(P.xy);
+  if (w.x > w.y && w.x > w.z) { ux = dFdx(P.zy); uy = dFdy(P.zy); } else if (w.y > w.z) { ux = dFdx(P.xz); uy = dFdy(P.xz); }
+  #define SMP(f, o) textureGrad(tNoise, u * (f) + (o), ux * (f), uy * (f))
+  vec4 a = SMP(.43, .13), b = SMP(1.37, .57), d = SMP(5.3, .31);
+  float edge = smoothstep(.99, .93, max(w.x, max(w.y, w.z))), low = smoothstep(.75, .1, P.y), up = smoothstep(.6, .9, N.y), x = P.x - ${f(FORKLIFT.x)};
+  float n = .42 * a.r + .33 * b.r + .25 * b.g + .12 * (d.g - .5);
+  float open = pow(arrives(P + N * .1, N), 1.2);
+  vec3 rust = mix(vec3(.062, .032, .021), vec3(.17, .075, .034), smoothstep(.35, .68, .5 * b.g + .5 * d.g)) * (.65 + .7 * d.a);
+  h = .0004 * b.g; me = 0.; ro = .6;
+  if (k <= 2) {
+    vec3 p = c * (.72 + .55 * a.g); p = mix(p, vec3(dot(p, vec3(.35, .5, .15))) * 1.25, .05 + .22 * smoothstep(.42, .62, a.r * .5 + b.r * .5));
+    if (k == 1 && N.z > .5 && P.y > .78 && P.y < 1.0) p = mix(p, mix(vec3(.4, .25, .05), vec3(.02), smoothstep(-.02, .02, sin((abs(x) + P.y) * 32.))) * (.6 + .6 * a.g), .85); // stripes on the back
+    vec2 q = vec2(9.); float right = 0.; // signs
+    if (k == 0 && w.x > .9) q = vec2(-sign(N.x) * (P.z - 2.5) / .26, (P.y - .73) / .26);
+    if (k == 1 && w.x > .9) { q = vec2(-sign(N.x) * (P.z - 3.2) / .34, (P.y - 1.17) / .34); right = 1.; }
+    if (max(abs(q.x), abs(q.y)) < .49) { vec4 s = textureLod(tLabel, vec2((q.x + .5 + right) * .5, q.y + .5), clamp(log2(length(fwidth(P)) * 800.), 0., 6.)); if (s.a > .01) p = mix(p, pow(s.rgb / s.a, vec3(2.2)), s.a * smoothstep(.72, .5, .6 * d.g + .4 * b.r) * .9); }
+    p *= .82 + .36 * b.g;
+    float run = smoothstep(.5, .7, texture(tNoise, vec2(u.x * 2.7, u.y * .11 + .3)).g) * step(w.y, .5); p *= mix(vec3(1.), vec3(.55, .47, .38), run * .45);
+    float grime = max(low * .8, up * .6) * smoothstep(.25, .6, b.r * .6 + a.g * .4); p = mix(p, vec3(.045, .04, .034), grime * .75);
+    float ru = n + .05 * low + .05 * edge - (k == 0 ? .7 : .73), bare = smoothstep(0., .012, ru); p = mix(p, p * vec3(.6, .45, .33), smoothstep(-.03, 0., ru) * .8);
+    c = mix(p, rust, bare); ro = mix(k == 0 ? .5 + .2 * a.r + .3 * grime : .68, .95, bare);
+    float worn = edge * smoothstep(.45, .6, .5 * d.g + .5 * b.r) * (1. - bare); c = mix(c, vec3(.16, .155, .15), worn * .8); me = worn * .4;
+    h += .0009 * (1. - bare) + .001 * d.g * bare; if (k == 1) h += .0012 * d.g; // rough casting
+  } else if (k == 3) { // bare steel, brown where nothing rubs it
+    float ru = smoothstep(.4, .56, n - .08 * up); c = mix(c * (.7 + .6 * b.g), rust, ru); me = .45 * (1. - ru); ro = mix(.5 + .2 * d.r, .95, ru); h += .0009 * d.g * ru;
+  } else if (k == 4) { // rubber: grey with dust, more of it where it touches the floor
+    c = mix(c, vec3(.1, .095, .085), (.25 + .5 * smoothstep(.35, .65, b.r)) * mix(.5, 1., low)); ro = .92; h += .0006 * d.g;
+  } else if (k == 5) { // cracked seat with foam showing through
+    float tear = smoothstep(.675, .685, .5 * b.r + .3 * d.g + .2 * a.r + .02 * up); c = mix(c * (.7 + .6 * a.g), vec3(.25, .19, .1) * (.5 + .7 * d.g), tear); c = mix(c, vec3(.1, .095, .085), .35 * up); ro = mix(.7, .95, tear); h += .003 * (1. - tear) + .0006 * d.g;
+  } else if (k == 6) { float oil = smoothstep(.35, .6, b.r * .6 + d.g * .4); c = mix(c * .8, vec3(.035, .028, .02), oil * .8); me = .8 * (1. - oil); ro = mix(.3, .6, oil); }
+  else if (k == 7) { float link = abs(fract(P.y * 26.) - .5), far = smoothstep(.25, 1., fwidth(P.y * 26.)); c *= mix(.45 + 1.4 * smoothstep(.12, .3, link), 1.05, far); ro = .62; me = .3; }
+  else { c = mix(c, vec3(.12, .11, .09), .35 + .4 * smoothstep(.4, .6, b.r)); ro = .35; }
+  return open; }
 #endif
 `;
 
@@ -411,6 +463,8 @@ export const VS_DYN = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aM; varying vec3 vP, vN, vC, vO; varying vec2 vM; uniform float uVM;
 #ifdef BARREL
 attribute vec4 aB; attribute float aKind; varying vec4 vB; varying float vKind;
+#elif defined(MACHINE)
+attribute float aKind; varying float vKind;
 #endif
 void main(){ mat4 m = modelMatrix;
 #ifdef USE_INSTANCING
@@ -419,6 +473,8 @@ void main(){ mat4 m = modelMatrix;
   vec4 w = m * vec4(position, 1.); vP = w.xyz; vO = position; vN = mat3(m) * normal; vC = aCol; vM = aM;
 #ifdef BARREL
   vB = aB; vKind = aKind;
+#elif defined(MACHINE)
+  vKind = aKind;
 #endif
 #ifdef USE_INSTANCING_COLOR
   vC *= instanceColor;
@@ -431,19 +487,26 @@ export const FS_DYN =
   RANGE +
   BUMP +
   BARREL +
+  OCCLUSION_IF +
+  MACHINE +
   /* glsl */ `
 uniform float uVM, uMask; varying vec3 vP, vN, vC, vO; varying vec2 vM;
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vP), c = vC; float ro = vM.x, me = vM.y;
 #ifdef BARREL
   float h, shade = barrel(vP, N, c, ro, me, h); N = bump(vP, N, h);
+#elif defined(MACHINE)
+  if (!gl_FrontFacing) N = -N;
+  float h, shade = machine(vP, N, c, ro, me, h); N = bump(vP, N, h);
 #else
   float shade = 1.; float s = uVM > .5 || uMask < .5 ? 9. : 2.5; vec3 w = abs(normalize(cross(dFdx(vO), dFdy(vO)))); vec2 u = (w.x > w.y && w.x > w.z ? vO.zy : w.y > w.z ? vO.xz : vO.xy) * s;
   vec4 a = texture2D(tNoise, u * .35), d = texture2D(tNoise, u * 1.7);
   if (me > .5) { c *= .8 + .4 * a.r; float wear = smoothstep(.72, .86, a.g * .6 + d.g * .5); c = mix(c, vec3(.13,.125,.12), wear * .5); ro = clamp(ro + (d.a - .5) * .22 - wear * .1 + .15 * a.r, .1, 1.); }
   else { c *= .72 + .42 * a.r + .22 * (d.a - .5); }
 #endif
+#ifndef MACHINE
   if (!gl_FrontFacing) N = -N;
+#endif
   vec3 L = amb(vP, N) * shade; vec3 o = c * (1. - me * .7) * (L + dyn(vP, N));
   float f = pow(1. - max(dot(N, V), 0.), 5.); vec3 F = mix(vec3(.035), c * 1.6 + .05, me); F += (1. - ro) * (1. - F) * f * .7; vec3 R = reflect(-V, N);
   if (ro < .85) o += F * shade * env(vP, R, ro * ro * 1.1 + .02) * (1. - ro * .55); 

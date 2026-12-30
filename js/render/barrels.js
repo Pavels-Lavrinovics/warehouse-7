@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { cyls } from '../level.js';
 import { U } from './uniforms.js';
 import { VS_DYN, FS_DYN } from './shaders.js';
+import { shadowMat } from './materials.js';
 import { OIL_LABEL } from './papers.js';
 
 const SEG = 48,
@@ -10,6 +11,7 @@ const SEG = 48,
   LID = 0.862;
 // what is on every barrel, in the order of cyls: 0 nothing, 1 a painted band, 2 a label
 const MARKS = [2, 0, 0, 1, 0, 0, 0, 0, 1];
+const OILY = [2, 5, 7]; // old oil ran out of the bung of these
 
 let seed = 77;
 const rnd = (a, b) => a + (b - a) * ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -61,7 +63,7 @@ export function barrels(scene, labels) {
       else nor.push(...n[k].normalize().toArray());
       col.push(...c.col);
       mark.push(c.x, c.z, (i * 0.618) % 1, turn);
-      kind.push(MARKS[i]);
+      kind.push(MARKS[i] + (OILY.includes(i) ? 10 : 0));
     });
   };
   const shadow = [];
@@ -75,7 +77,8 @@ export function barrels(scene, labels) {
         return s + deep * Math.exp(-(d * d + (y - h) ** 2) / (size * size));
       }, 0);
     lathe(PROFILE, c, i, turn, 0, 0, SEG, dent);
-    const a = rnd(0, 6.28);
+    const spin = rnd(0, 6.28),
+      a = OILY.includes(i) ? turn : spin; // the shader puts the oil at the angle of the mark
     for (const [r, s] of [[0.034, 1], [0.019, -1]]) lathe(bung(r), c, i, turn, s * 0.2 * Math.cos(a), s * 0.2 * Math.sin(a), 16, () => 0); // prettier-ignore
     const g = new THREE.PlaneGeometry(1.2, 1.2);
     shadow.push(g.rotateX(-Math.PI / 2).translate(c.x, 0.004, c.z));
@@ -108,21 +111,10 @@ export function barrels(scene, labels) {
   m.frustumCulled = false;
   scene.add(m);
 
-  // They are not in the baked light, so the floor under them is darkened here. Multiplies the picture, keeps alpha.
-  const mat = new THREE.ShaderMaterial({
-    vertexShader: `varying vec2 vU; void main(){ vU = uv * 1.2 - .6; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }`,
-    fragmentShader: `varying vec2 vU; void main(){ float d = max(length(vU) - ${R}, 0.); gl_FragColor = vec4(vec3(1. - .75 * exp(-d * 14.) * smoothstep(.31, .1, d)), 1.); }`,
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -12,
-    blending: THREE.CustomBlending,
-    blendSrc: THREE.ZeroFactor,
-    blendDst: THREE.SrcColorFactor,
-    blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.OneFactor,
-  });
+  // They are not in the baked light, so the floor under them is darkened here
+  const mat = shadowMat(
+    `varying vec2 vU; void main(){ float d = max(length(vU * 1.2 - .6) - ${R}, 0.); gl_FragColor = vec4(vec3(1. - .75 * exp(-d * 14.) * smoothstep(.31, .1, d)), 1.); }`,
+  );
   shadow.forEach((s) => {
     const q = new THREE.Mesh(s, mat);
     q.name = 'barrel shadows';

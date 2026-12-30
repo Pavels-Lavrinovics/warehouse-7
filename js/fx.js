@@ -386,7 +386,7 @@ export class FX {
         D(rand(0.8, 3), 1.2),
         wood ? rand(0.004, 0.011) : rand(0.004, 0.014),
       );
-    if (!box || box.vis)
+    if (!box || (box.vis && !box.model))
       this.decal(
         p,
         n,

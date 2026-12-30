@@ -12,6 +12,24 @@ export const dynMat = (o = {}) =>
   });
 export const worldDyn = dynMat({ side: THREE.DoubleSide });
 
+// a shadow drawn over the floor: multiplies the picture, keeps the motion blur mask in alpha
+export const shadowMat = (fragmentShader, uniforms = {}) =>
+  new THREE.ShaderMaterial({
+    vertexShader: `varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    fragmentShader,
+    uniforms,
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -12,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.ZeroFactor,
+    blendDst: THREE.SrcColorFactor,
+    blendSrcAlpha: THREE.ZeroFactor,
+    blendDstAlpha: THREE.OneFactor,
+  });
+
 // gives a geometry its colour and material (roughness, metalness), drops unused attributes
 export function paint(g, hex, rough = 0.8, metal = 0) {
   if (g.index) g = g.toNonIndexed();

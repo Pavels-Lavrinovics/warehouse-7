@@ -37,14 +37,24 @@ let seed = 1337;
 const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const lin = (h) => [16, 8, 0].map((s) => Math.pow(((h >> s) & 255) / 255, 2.2));
 
-export const boxes = []; // {a:[min], b:[max], kind, col, solid, bake, vis}
+export const FORKLIFT = { x: 13.4 }; // the middle, it looks to -z
+// To judge things one kind at a time the page can be opened with ?show=crates,barrels: the building and only these
+// groups. Every set needs its own baked light: SHOW=crates,barrels npm run bake. null shows everything.
+export const GROUPS = ['crates', 'pallets', 'barriers', 'barrels', 'container', 'racks', 'forklift', 'machines', 'office', 'panels', 'pipes', 'litter', 'graffiti', 'papers']; // prettier-ignore
+export const SHOW = globalThis.SHOW ?? null;
+for (const g of SHOW ?? []) if (!GROUPS.includes(g)) throw new Error(`no group ${g}, there are ${GROUPS}`);
+export const shown = (group) => !SHOW || !group || SHOW.includes(group);
+let group = ''; // of the objects that are being added; the building has none
+
+export const boxes = []; // {a:[min], b:[max], kind, col, solid, bake, vis, model}
 export const thin = []; // thin details, lit by volume probes
 export const beams = []; // slanted beams {a,b,w,h,col}
 export const cyls = []; // barrels, pipes {x,y,z,r,h,col}
 export const panes = []; // glass panes {c, w, h, axis}
 
 function B(x0, y0, z0, x1, y1, z1, kind, col, o = {}) {
-  const b = { a: [x0, y0, z0], b: [x1, y1, z1], kind, col: lin(col), solid: true, bake: true, vis: true, ...o };
+  const b = { a: [x0, y0, z0], b: [x1, y1, z1], kind, col: lin(col), solid: true, bake: true, vis: true, group, ...o };
+  if (!o.thin) b.n = boxes.length; // stays the same when some groups are hidden, so every crate keeps its look
   (o.thin ? thin : boxes).push(b);
   return b;
 }
@@ -195,25 +205,27 @@ B(16.5, 3.2, -Z, 18.3, 3.35, -12, K.PLASTER, 0x9c998d);
 
 // ---- props ----
 const crate = (x, z, s, y = 0, h = s) =>
-  C(x, y, z, s, h, s, K.WOOD, [0x9c8159, 0x8d7450, 0xa58a63, 0x7d6a4e][(rnd() * 4) | 0]);
+  C(x, y, z, s, h, s, K.WOOD, [0x9c8159, 0x8d7450, 0xa58a63, 0x7d6a4e][(rnd() * 4) | 0], { group: 'crates' });
 const card = (x, y, z, w, h, d) => C(x, y, z, w, h, d, K.CARD, [0x9d7f58, 0xa88a62, 0x8c704d][(rnd() * 3) | 0]);
 const barrier = (x, z, w, d) => {
-  C(x, 0, z, w, 0.28, d, K.CONCRETE, 0x9b9890);
-  C(x, 0.28, z, w - (w < d ? 0.22 : 0.02), 0.67, d - (w < d ? 0.02 : 0.22), K.CONCRETE, 0x9b9890);
+  C(x, 0, z, w, 0.28, d, K.CONCRETE, 0x9b9890, { group: 'barriers' });
+  C(x, 0.28, z, w - (w < d ? 0.22 : 0.02), 0.67, d - (w < d ? 0.02 : 0.22), K.CONCRETE, 0x9b9890, {
+    group: 'barriers',
+  });
 };
 const barrel = (x, z, col) => {
-  cyls.push({ x, y: 0, z, r: 0.29, h: 0.88, col: lin(col) });
-  C(x, 0, z, 0.52, 0.88, 0.52, K.METAL, col, { vis: false });
+  cyls.push({ group: 'barrels', x, y: 0, z, r: 0.29, h: 0.88, col: lin(col) });
+  C(x, 0, z, 0.52, 0.88, 0.52, K.METAL, col, { vis: false, group: 'barrels' });
 };
 const pallets = (x, z, n) => {
   for (let i = 0; i < n; i++) {
-    C(x, i * 0.15 + 0.1, z, 1.2, 0.045, 0.8, K.WOOD, 0x97815f);
-    for (const q of [-0.52, 0, 0.52]) C(x + q, i * 0.15, z, 0.1, 0.1, 0.8, K.WOOD, 0x7d6b50);
+    C(x, i * 0.15 + 0.1, z, 1.2, 0.045, 0.8, K.WOOD, 0x97815f, { group: 'pallets' });
+    for (const q of [-0.52, 0, 0.52]) C(x + q, i * 0.15, z, 0.1, 0.1, 0.8, K.WOOD, 0x7d6b50, { group: 'pallets' });
   }
 };
 
 // west hall
-C(-11.4, 0, -11.2, 6.1, 2.6, 2.44, K.CORR, 0x3f5a66);
+C(-11.4, 0, -11.2, 6.1, 2.6, 2.44, K.CORR, 0x3f5a66, { group: 'container' });
 crate(-9, 10.4, 1.2);
 crate(-10.3, 10.6, 1.2);
 crate(-9.6, 10.5, 1, 1.2);
@@ -232,8 +244,9 @@ barrel(-7.4, -7.7, 0x3a5b73);
 barrel(-6.8, -8.2, 0x7a3a2a);
 barrel(-18.9, -5.5, 0x5a5d52);
 barrel(-19, -6.2, 0x7a3a2a);
-C(-18.9, 0, -10.5, 1.5, 1.1, 3, K.DARK, 0x4b5048);
+C(-18.9, 0, -10.5, 1.5, 1.1, 3, K.DARK, 0x4b5048, { group: 'machines' });
 // racks
+group = 'racks';
 function rack(x, z0, z1) {
   for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 3)
     for (const q of [-0.5, 0.5]) C(x + q, 0, z, 0.08, 3.6, 0.08, K.METAL, 0x2f4d66);
@@ -251,6 +264,7 @@ function rack(x, z0, z1) {
 rack(1.6, -12.6, -6.6);
 rack(5.4, -12.6, -6.6);
 // east hall
+group = '';
 crate(3.4, 9.6, 1.2);
 crate(4.7, 9.5, 1.2);
 crate(4, 9.6, 1, 1.2);
@@ -269,22 +283,24 @@ barrel(18.6, 12.3, 0x3a5b73);
 barrel(18.3, 11.6, 0x7a6a2a);
 barrel(8.8, -4.3, 0x7a3a2a);
 barrel(9.4, -4.6, 0x5a5d52);
-C(18.6, 0, 6.2, 1.8, 1.5, 2.6, K.DARK, 0x4a5550);
-C(18.6, 1.5, 6, 1.2, 0.5, 1.4, K.METAL, 0x5f6a64);
-// forklift
-C(13.4, 0.35, 2.6, 1.1, 0.75, 1.9, K.METAL, 0xb08a24);
-C(13.4, 1.1, 3.25, 1, 0.35, 0.6, K.METAL, 0x4a4a48);
-C(13.4, 0.75, 2.4, 0.5, 0.5, 0.5, K.DARK, 0x2c2c2c);
+C(18.6, 0, 6.2, 1.8, 1.5, 2.6, K.DARK, 0x4a5550, { group: 'machines' });
+C(18.6, 1.5, 6, 1.2, 0.5, 1.4, K.METAL, 0x5f6a64, { group: 'machines' });
+// forklift: the boxes stop bullets and people and cast shadows, render/forklift.js draws it
+const model = { model: true, group: 'forklift' };
+C(FORKLIFT.x, 0.35, 2.6, 1.1, 0.75, 1.9, K.METAL, 0xb08a24, model);
+C(FORKLIFT.x, 1.1, 3.25, 1, 0.35, 0.6, K.METAL, 0x4a4a48, model);
+C(FORKLIFT.x, 0.75, 2.4, 0.5, 0.5, 0.5, K.DARK, 0x2c2c2c, model);
 for (const q of [-0.48, 0.48]) {
-  C(13.4 + q, 1.1, 3.4, 0.06, 1, 0.06, K.DARK, 0x2a2a2a);
-  C(13.4 + q, 1.1, 1.8, 0.06, 1, 0.06, K.DARK, 0x2a2a2a);
-  C(13.4 + q * 0.7, 0, 1.45, 0.1, 2.6, 0.12, K.METAL, 0x3d3d3b);
-  C(13.4 + q * 0.6, 0.08, 0.8, 0.12, 0.05, 1.2, K.METAL, 0x3d3d3b);
-  C(13.4 + q, 0, 1.9, 0.2, 0.55, 0.55, K.DARK, 0x202020);
-  C(13.4 + q, 0, 3.2, 0.2, 0.5, 0.5, K.DARK, 0x202020);
+  C(FORKLIFT.x + q, 1.1, 3.4, 0.06, 1, 0.06, K.DARK, 0x2a2a2a, model);
+  C(FORKLIFT.x + q, 1.1, 1.8, 0.06, 1, 0.06, K.DARK, 0x2a2a2a, model);
+  C(FORKLIFT.x + q * 0.7, 0, 1.45, 0.1, 2.6, 0.12, K.METAL, 0x3d3d3b, model);
+  C(FORKLIFT.x + q * 0.6, 0.08, 0.8, 0.12, 0.05, 1.2, K.METAL, 0x3d3d3b, model);
+  C(FORKLIFT.x + q, 0, 1.9, 0.2, 0.55, 0.55, K.DARK, 0x202020, model);
+  C(FORKLIFT.x + q, 0, 3.2, 0.2, 0.5, 0.5, K.DARK, 0x202020, model);
 }
-C(13.4, 2.1, 2.6, 1.05, 0.06, 1.7, K.METAL, 0xb08a24);
+C(FORKLIFT.x, 2.1, 2.6, 1.05, 0.06, 1.7, K.METAL, 0xb08a24, model);
 // office furniture
+group = 'office';
 C(17.4, 0.72, -6.6, 1.8, 0.05, 0.8, K.WOOD, 0x8a7355);
 C(16.6, 0, -6.6, 0.06, 0.72, 0.7, K.METAL, 0x555555);
 C(18.2, 0, -6.6, 0.06, 0.72, 0.7, K.METAL, 0x555555);
@@ -297,12 +313,15 @@ C(19.6, 0, -9, 0.6, 1.3, 1.6, K.METAL, 0x6d756f);
 card(16, 0, -13.2, 0.8, 0.6, 0.7);
 card(17.4, 0.77, -6.6, 0.5, 0.35, 0.4);
 // dummy doors and electrical boxes
+group = 'panels';
 C(-17.6, 0, 13.96, 1.2, 2.2, 0.1, K.METAL, 0x55625a);
 C(-12.4, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c);
 C(6, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c);
+group = '';
 // ceiling pipes and rubble
-for (const z of [-13.6, 13.6]) beams.push({ a: [-X, 6.55, z], b: [X, 6.55, z], w: 0.16, h: 0.16, col: lin(0x5d5148) });
-beams.push({ a: [-X, 2.7, 13.8], b: [-4.2, 2.7, 13.8], w: 0.1, h: 0.1, col: lin(0x7a4632) });
+for (const z of [-13.6, 13.6])
+  beams.push({ a: [-X, 6.55, z], b: [X, 6.55, z], w: 0.16, h: 0.16, col: lin(0x5d5148), group: 'pipes' });
+beams.push({ a: [-X, 2.7, 13.8], b: [-4.2, 2.7, 13.8], w: 0.1, h: 0.1, col: lin(0x7a4632), group: 'pipes' });
 for (const s of SKYLIGHTS)
   for (let i = 0; i < 26; i++) {
     const x = s[0] + (rnd() - 0.5) * 4.5,
@@ -315,8 +334,11 @@ for (const s of SKYLIGHTS)
       w: 0.05 + rnd() * 0.16,
       h: 0.015 + rnd() * 0.05,
       col: lin([0x7c786e, 0x5b564e, 0x8a7a66][(rnd() * 3) | 0]),
+      group: 'litter',
     });
   }
+
+for (const list of [boxes, thin, beams, cyls]) list.splice(0, list.length, ...list.filter((o) => shown(o.group)));
 
 // ---- ray casting ----
 export const hit = { t: 0, i: -1, ax: 0, s: 0 };

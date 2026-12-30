@@ -452,10 +452,11 @@ export function paperTexture() {
   return decalTexture(c);
 }
 
-export const paperQuads = () => [
-  ...PAPERS.map(([, place], i) => onWall(place, 1, [(i % N) / N, 1 - (((i / N) | 0) + 1) / N, 1 / N, 1 / N])),
-  ...LABELS.map(([, , , place], i) => {
-    const [x, y] = slot(i);
-    return onWall(place, 0.5, [x / S, 1 - (y + C / 2) / S, C / S, C / 2 / S]);
-  }),
-];
+export const paperQuads = () =>
+  [
+    ...PAPERS.map(([, place], i) => onWall(place, 1, [(i % N) / N, 1 - (((i / N) | 0) + 1) / N, 1 / N, 1 / N])),
+    ...LABELS.map(([, , , place], i) => {
+      const [x, y] = slot(i);
+      return onWall(place, 0.5, [x / S, 1 - (y + C / 2) / S, C / S, C / 2 / S]);
+    }),
+  ].filter(Boolean);
