@@ -443,6 +443,12 @@ void main(){
 #ifdef GRAFFITI
   spray = texture2D(tGraf, vG); if (spray.a < .01) discard; // the wall itself is already drawn
   spray.rgb = pow(spray.rgb / spray.a, vec3(2.2));
+#ifndef PAPER
+  { // old paint: faded, dusty, thinner in places and worn off in small flakes
+    vec2 g = abs(vN.x) > .5 ? vP.zy : abs(vN.y) > .5 ? vP.xz : vP.xy; vec4 y = texture2D(tNoise, g * .31 + .2), z = texture2D(tNoise, g * 1.9);
+    spray.rgb = mix(spray.rgb, vec3(dot(spray.rgb, vec3(.3, .55, .15))), .36) * (.55 + .4 * y.g) + .01;
+    spray.a *= mix(.8, 1., smoothstep(.3, .6, y.r)) * (1. - .55 * smoothstep(.63, .7, .55 * z.g + .3 * z.r + .15 * y.g)); }
+#endif
 #endif
   vec3 N = normalize(vN), c = vC, V = normalize(cameraPosition - vP); float ro, me, h;
 #ifdef COLUMN

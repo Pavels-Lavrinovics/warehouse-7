@@ -189,11 +189,21 @@ export class Gun {
   get away() {
     return this.G.explore;
   }
+  light(pos, dir) {
+    U.uTorchP.value.copy(pos);
+    U.uTorchD.value.copy(dir);
+    U.uTorchI.value = this.torch ? 26 : 0;
+  }
   update(dt, inp) {
     const { player, audio, fx } = this.G,
       m = this.m;
     for (const o of [m.root, ...m.arms]) o.visible = !this.away;
-    if (this.away) return;
+    if (this.away) {
+      // the flashlight still works, held next to the eye
+      const aim = new THREE.Quaternion().setFromEuler(new THREE.Euler(player.aimPitch, player.aimYaw, 0, 'YXZ'));
+      this.light(V(0.08, -0.14, -0.3).applyQuaternion(aim).add(player.eye), V(0, 0, -1).applyQuaternion(aim));
+      return;
+    }
     this.cd -= dt;
     this.since += dt;
     this.heat = Math.max(0, this.heat - dt * 0.12);
@@ -394,9 +404,7 @@ export class Gun {
         });
       }
     }
-    U.uTorchP.value.copy(this.world(V(-0.041, 0.004, -0.39)));
-    U.uTorchD.value.copy(this.fwd());
-    U.uTorchI.value = this.torch ? 26 : 0;
+    this.light(this.world(V(-0.041, 0.004, -0.39)), this.fwd());
     this.kick = Math.max(0, this.kick - dt * 22);
   }
 }

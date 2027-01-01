@@ -387,7 +387,7 @@ export class FX {
         D(rand(0.8, 3), 1.2),
         wood ? rand(0.004, 0.011) : rand(0.004, 0.014),
       );
-    if (!box || (box.vis && !box.model && !(box.skin && hollowAt(box, p))))
+    if (this.markable(box, p))
       this.decal(
         p,
         n,
@@ -400,6 +400,10 @@ export class FX {
         g: metal ? VOLUME.impactMetal : VOLUME.impact,
         wet: 0.5,
       });
+  }
+  // some boxes are only for collision and something else is drawn there: a mark would hang in the air
+  markable(box, p) {
+    return !box || (box.vis && !box.model && !(box.skin && hollowAt(box, p)));
   }
   blood(p, dir) {
     for (let i = 0; i < 7; i++)
@@ -420,7 +424,9 @@ export class FX {
     if (ray(p.x, p.y, p.z, dir.x, dir.y, dir.z, 2.5)) {
       const n = V();
       n.setComponent(hit.ax, hit.s);
-      this.decal(p.clone().addScaledVector(dir, hit.t), n, rand(0.15, 0.35), 3);
+      const at = p.clone().addScaledVector(dir, hit.t),
+        size = rand(0.15, 0.35);
+      if (this.markable(boxes[hit.i], at)) this.decal(at, n, size, 3);
     }
   }
   tracer(a, b, i = 1) {

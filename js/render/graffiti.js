@@ -5,11 +5,7 @@ import { decalTexture, onWall } from './decals.js';
 import { DRAWINGS } from './drawings.js';
 
 // a crooked star in a circle that does not close, sprayed in one go; the same format as in drawings.js
-DRAWINGS.pentagram = [
-  ['#d8201a', 7, 'M318 41C287 16 226 14 187 44C143 78 136 146 169 189C203 234 287 243 333 203C377 164 378 92 341 57C331 47 318 38 301 33'],
-  ['#d8201a', 6, 'M334 62C349 80 358 104 357 131'],
-  ['#d8201a', 8, 'M194 214C214 158 238 92 259 17C276 76 300 146 327 219C278 180 218 134 146 99C214 96 291 97 371 91C311 131 247 172 184 221'],
-]; // prettier-ignore
+// prettier-ignore
 
 // this side up, on one of the crates
 DRAWINGS.up = [['#1a1917', 0, 'M204 66l34 44h-22v80h-24v-80h-22zM308 66l34 44h-22v80h-24v-80h-22z']];
@@ -47,7 +43,6 @@ const GROUPS = [
   { at: [2, 1, -9.98, -12.3, 1.45, 3.4], atlas: [0, 1664, 768], items: [['style', 0, 0, 3.3, 0.05]] }, // container
   { at: [0, -1, OFFICE.x, -8.3, 1.75, 3.2], atlas: [768, 1664, 768], items: [['reader', 0, 0, 2.9, -0.05]] },
   { at: [0, -1, 3.5, 9.6, 1.87, 0.84], atlas: [1024, 512, 512], items: [['up', 0.19, 0, 0.72, 0]] }, // crate
-  { at: [1, 1, 0, 12.6, -10.2, 4.8], atlas: [1024, 0, 1024], items: [['pentagram', 0, 0, 4.7, 0.16]] }, // office floor
 ];
 
 export function graffitiTexture() {

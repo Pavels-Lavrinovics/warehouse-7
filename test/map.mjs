@@ -23,7 +23,7 @@ try {
   const page = await game.openGame();
   const url = await page.evaluate(async (marks) => {
     const T = await import('three'),
-      { boxes, blockAt, BLOCK, K, ROOM } = await import('/js/level.js'),
+      { boxes, blockAt, BLOCK, K, ROOM, OFFICE } = await import('/js/level.js'),
       { G } = window,
       PX = 44, // pixels in a metre
       X = ROOM.x + 1,
@@ -34,7 +34,7 @@ try {
     G.draw(1 / 60);
     // from just below the ceiling of the office, so roofs and upper walls are cut off
     const cam = new T.OrthographicCamera(-X, X, Z, -Z, 0.01, 20);
-    cam.position.set(0, 3.1, 0);
+    cam.position.set(0, OFFICE.h - 0.05, 0);
     cam.up.set(0, 0, -1);
     cam.lookAt(0, 0, 0);
     cam.updateMatrixWorld();
@@ -63,7 +63,11 @@ try {
     // walls and columns are cut open, so fill them; gaps are doors
     c.fillStyle = '#101214';
     for (const b of boxes)
-      if ([K.BRICK, K.PLASTER, K.CONCRETE].includes(b.kind) && b.a[1] < 0.5 && (b.b[1] > 2.9 || b.kind === K.PLASTER))
+      if (
+        [K.BRICK, K.PLASTER, K.CONCRETE].includes(b.kind) &&
+        b.a[1] < 0.5 &&
+        (b.b[1] > OFFICE.h - 0.05 || b.kind === K.PLASTER)
+      )
         c.fillRect(...at(b.a[0], b.a[2]), (b.b[0] - b.a[0]) * PX, (b.b[2] - b.a[2]) * PX);
 
     c.strokeStyle = 'rgba(255,220,90,.75)';

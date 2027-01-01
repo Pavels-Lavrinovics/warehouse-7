@@ -42,7 +42,7 @@ export class Parts {
       { position: p, normal: n } = g.attributes,
       c = new THREE.Color(color),
       s = (this.seed = (this.seed + 0.618) % 1);
-    for (const i of g.index ? g.index.array : p.array.keys().filter((k) => k < p.count)) {
+    for (const i of g.index ? g.index.array : Array.from({ length: p.count }, (_, k) => k)) {
       a.position.push(p.getX(i), p.getY(i), p.getZ(i));
       a.normal.push(n.getX(i), n.getY(i), n.getZ(i));
       a.aCol.push(c.r, c.g, c.b);
