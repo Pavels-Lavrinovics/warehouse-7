@@ -82,7 +82,7 @@ The lightmap atlas layout (`faces`, `AW`, `AH`) is derived from `boxes` at load 
 
 Every object has a `group` (`GROUPS` in `js/level.js`). `?show=crates,barrels` opens the game with the building and only these groups, `?show=` with the empty building; the light for each set is baked into `js/stage/` (git-ignored), with the names in the same order as in the address. Use `shown(group)` for anything drawn outside `boxes`.
 
-Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `OFFICE`, `SKYLIGHTS`, `PLAYER_START`, `ENEMY_SPAWNS`) are constants at the top of `js/level.js`. Navigation, the baker, sounds and the GLSL reflections in `env()` read them from there; do not repeat the numbers elsewhere. `env()` still assumes the shape of this building: two halls, one office in a corner, evenly spaced windows.
+Named facts about the level (`ROOM`, `WIN`, `GATE`, `DIVIDER`, `DOORWAY`, `OFFICE`, `SKYLIGHTS`, `PLAYER_START`, `ENEMY_SPAWNS`) are constants at the top of `js/level.js`. Navigation, the baker, sounds and the GLSL reflections in `env()` read them from there; do not repeat the numbers elsewhere. `env()` still assumes the shape of this building: two halls, one office in a corner, evenly spaced windows.
 
 ### Rendering
 
@@ -95,6 +95,7 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - `barrels.js` builds the steel drums from `cyls`; their paint and rust are `barrel()` in `shaders.js`, compiled into the `dynMat` shader with `BARREL` defined. They are not in the baked light, so they bring their own shadow for the floor (`shadowMat`).
 - `columns.js` draws the concrete columns (boxes with `skin`, the number of the column): chipped edges, broken places listed in `BROKEN`, reinforcement. They use the wall shader with `COLUMN` defined and the baked light of their boxes. `hollowAt()` keeps bullet marks out of the holes.
 - `fittings.js` draws the door, the electrical cabinets and all pipes, with a material number for each part; `fitting()` in `shaders.js` (`FITTING` defined) shades them. The same file draws their soft shadows and rust stains on the walls. Pipes have no collision. The door stands in an opening (`DOORWAY` in `level.js`) that `world.js` cuts into the drawn wall only: collision and baked light still see a whole wall.
+- `office.js` adds the broken edges of the holes in the office ceiling, reinforcement, lumps of concrete and wooden frames, all with the materials of `fittings.js`. The walls and the slab are boxes built from `OFFICE` in `level.js`; its ceiling must stay below `WIN.y0`. The outer walls are cut along that ceiling and the floor under its walls, otherwise light leaks in through the lightmap.
 - `forklift.js` builds the forklift from parts with a material number each; `machine()` in `shaders.js` (`MACHINE` defined) shades them. `occlusion.js` gives it soft shadows on itself and on the floor: a small grid around the object, filled at start-up from the boxes in `SOLID`. Move its boxes in `level.js` and the model together.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.

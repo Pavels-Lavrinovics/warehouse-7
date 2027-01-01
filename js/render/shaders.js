@@ -102,6 +102,8 @@ vec3 bump(vec3 P, vec3 N, float h){ vec3 dx = dFdx(P), dy = dFdy(P); float hx = 
   return normalize(abs(det) * N - g + 1e-9 * N); }
 `;
 
+// distance from the openings in the walls of the office
+const OPENINGS = `(abs(N.z) > .5 ? min(length(max(vec2(abs(P.x - ${f((OFFICE.door[0] + OFFICE.door[1]) / 2)}) - ${f((OFFICE.door[1] - OFFICE.door[0]) / 2)}, P.y - 2.2), 0.)), length(max(vec2(abs(P.x - ${f((OFFICE.window[0] + OFFICE.window[1]) / 2)}) - ${f((OFFICE.window[1] - OFFICE.window[0]) / 2)}, abs(P.y - 1.65) - .65), 0.))) : P.x < 11. ? length(max(vec2(abs(P.z - (${f((OFFICE.side[0] + OFFICE.side[1]) / 2)})) - ${f((OFFICE.side[1] - OFFICE.side[0]) / 2)}, P.y - 2.2), 0.)) : -9. - P.z)`;
 // plaster came off around the door
 const BESIDE_DOOR = shown('panels')
   ? `if (P.z > ${f(ROOM.z - 0.1)}) edge += .34 * smoothstep(.36, .0, length(max(vec2(abs(P.x - (${f(DOORWAY.x)})) - ${f(DOORWAY.hw)}, P.y - ${f(DOORWAY.h)}), 0.)) + .3 * (b.g - .5));`
@@ -247,6 +249,7 @@ float rained(vec2 u, float n){
   s = max(s, beside(u.x + n, ${f(WINDOWS_X[0])}, ${f(ROOM.z)} - abs(u.y) + 2.5 * n, u.y < 0. ? north : south));
   if (u.y > ${f(WINDOWS_Z[0] - WIN.step / 2)}) s = max(s, beside(u.y + n, ${f(WINDOWS_Z[0])}, ${f(ROOM.x)} - u.x + 2.5 * n, east));
   ${LEAKS.map(([x, z, q]) => `s = max(s, smoothstep(${f(q)}, ${f(q * 0.4)}, length(u - vec2(${f(x)}, ${f(z)})) + n));`).join('\n  ')}
+  if (u.x > ${f(OFFICE.x)} && u.y < ${f(OFFICE.z)}) return -.4; // the office has its own ceiling
   ${STORM.map((k) => `s = max(s, 1.5 * smoothstep(1.7, 0., length(max(abs(u - vec2(${f(k[0])}, ${f(k[1])})) - vec2(${f(k[2])}, ${f(k[3])}), 0.)) + 2. * n));`).join('\n  ')}
   return s; }
 // how high water stands, from the three noises of surf(); above PUDDLE it is a puddle. Also drawn into a map for the sounds.
@@ -283,22 +286,23 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   ro = .9; me = 0.; h = 0.;
   if (k == 0) {
     ground(P, a, b, d, c, ro, h);
-  } else if (k == 1) {
+  } else if (k == 1 || (k == 6 && abs(N.y) < .5)) {
+    bool room = P.x > ${f(OFFICE.x + 0.1)} && P.z < ${f(OFFICE.z - 0.1)} && P.y < ${f(OFFICE.h + 0.1)}; float line = room ? 1.31 : 1.71; // the office has its own paint
     vec4 m = wild(u * 4.7 + 9.); // seen only close up
     vec2 q = (u + (vec2(d.g, d.r) - .5) * .009) / vec2(.26, .078); q.x += .5 * mod(floor(q.y), 2.); vec2 id = floor(q), g = abs(fract(q) - .5); float br = smoothstep(.49, .455, g.x) * smoothstep(.48, .37, g.y);
     br *= 1. - .7 * smoothstep(.68, .78, d.r * .3 + m.g * .3 + b.r * .4); // chipped bricks
     vec3 brick = mix(vec3(.27,.255,.23) * (.7 + .6 * m.g), mix(vec3(.20,.115,.085), vec3(.29,.18,.135), hash(id)) * (.45 + .5 * d.g + .5 * m.g), br);
     float edge = a.g * .6 + b.r * .5 + .05 * (d.g - .5) + .015 * (m.g - .5) + .1 * smoothstep(1., 0., v) + .06 * smoothstep(5.5, 8., v); ${BESIDE_DOOR}
+    if (k == 6) edge += .05 * smoothstep(.3, 0., ${OPENINGS}) - .03; if (room) edge += .06 * smoothstep(.5, 0., ${f(OFFICE.h)} - v) - .015;
     float pl = smoothstep(.70, .685, edge);
     float vp = v + .02 * (d.g - .5); // the painter's hand was not steady
-    vec3 pla = mix(vec3(.45,.44,.40), vec3(.21,.265,.25), smoothstep(1.715, 1.705, vp)) * (.75 + .35 * b.g + .12 * (d.a - .5)) * (.86 + .28 * m.g);
+    vec3 pla = (room ? mix(vec3(.41,.39,.325), vec3(.2,.225,.165), smoothstep(line + .004, line - .004, vp)) : mix(vec3(.45,.44,.40), vec3(.21,.265,.25), smoothstep(1.715, 1.705, vp))) * (.75 + .35 * b.g + .12 * (d.a - .5)) * (.86 + .28 * m.g);
     float chip = smoothstep(.635, .66, a.r * .3 + b.g * .3 + d.r * .22 + m.g * .18); // flakes of paint are gone; four scales, so it does not repeat
     pla = mix(pla, vec3(.37,.365,.34) * (.75 + .4 * m.g), chip * .7);
     pla = mix(pla, vec3(.36,.35,.32), smoothstep(.62, .66, edge) * .8);
-    pla *= 1. - .1 * smoothstep(.012, .004, abs(vp - 1.71));
-    float ck = smoothstep(.9, .97, b.b) * smoothstep(.42, .55, a.g); pla *= 1. - .6 * ck;
-    pla *= mix(vec3(1.), vec3(.66,.60,.48), smoothstep(.5, .72, b.r * .6 + a.b * .4) * .8);
-    float lip = smoothstep(.012, .003, fwidth(edge)); // the thickness of the plaster, from afar it would look like an outline
+    pla *= 1. - .1 * smoothstep(.012, .004, abs(vp - line));
+    pla *= mix(vec3(1.), vec3(.66,.60,.48), smoothstep(.5, .72, b.r * .6 + a.g * .4) * .8);
+    float lip = smoothstep(.01, .0025, length(fwidth(u))); // the thickness of the plaster, from afar it would look like an outline
     brick *= 1. - .45 * lip * smoothstep(.73, .70, edge); pla *= 1. + .2 * lip * smoothstep(.67, .685, edge);
     c = mix(brick, pla, pl);
 #ifdef PAPER
@@ -307,9 +311,9 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
     c = mix(c, spray.rgb * (.75 + .4 * m.g), spray.a * mix(.5 + .35 * br, 1. - .6 * chip, pl)); // dirt and streaks go over it
 #endif
     c *= .74 + .34 * smoothstep(.2, .75, a.r * .5 + b.r * .5);
-    float top = leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = sillLeak(P, N, u.x, v);
+    float top = room ? leak(u.x + 9., ${f(OFFICE.h)} - v, 2.2) : leak(u.x, ${f(ROOM.h)} - v, 4.5), sill = room ? 0. : sillLeak(P, N, u.x, v);
     c *= mix(vec3(1.), vec3(.42,.39,.34), top * .85); c = mix(c, c * vec3(.62,.42,.27), sill * .9); c *= mix(.6, 1., smoothstep(0., .5, v + .2 * b.r));
-    h = pl * (.004 + .012 * lip - .002 * ck) + (1. - pl) * br * .008 + .0015 * d.g + .0006 * m.g - .0012 * chip * pl; ro = mix(.95, PAINT, pl * step(vp, 1.71) * (1. - chip));
+    h = pl * (.004 + .012 * lip) + (1. - pl) * br * .008 + .0015 * d.g + .0006 * m.g - .0012 * chip * pl; ro = mix(.95, PAINT, pl * step(vp, line) * (1. - chip));
   } else if (k == 2) {
     c *= .6 + .45 * b.r + .3 * d.g; c *= .82 + .25 * a.g;
     if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.45,.42,.37), leak(u.x + f.z, ${f(ROOM.h)} - v, 4.5) * .8); h = .004 * d.g - .01 * smoothstep(.82, .9, b.b * d.b);
@@ -350,10 +354,18 @@ void surf(int k, vec3 P, vec3 N, vec4 f, float sd, inout vec3 c, out float ro, o
   } else if (k == 5) {
     float ru = smoothstep(.46, .64, b.g * .55 + d.g * .3 + .2 * smoothstep(.02, .0, e)); c *= .75 + .35 * b.r; c = mix(c, vec3(.15,.07,.035) * (.5 + d.g), ru * .85); ro = mix(.6, .9, ru); me = .15 * (1. - ru); // old paint, not chrome
     c *= .85 + .3 * wild(u * 4.7).g; h = .001 * d.g; if (P.y > 6.) { ro = .97; me = 0.; } // the trusses are as dull as the roof
+  } else if (k == 6 && N.y < -.5) { // ceiling: whitewash comes off the concrete, slabs with open joints, damp around the hole
+    float gap = 9.; ${OFFICE.holes.map(([x0, x1, z0, z1]) => `gap = min(gap, length(max(abs(P.xz - vec2(${f((x0 + x1) / 2)}, ${f((z0 + z1) / 2)})) - vec2(${f((x1 - x0) / 2)}, ${f((z1 - z0) / 2)}), 0.)));`).join(' ')}
+    vec4 m = wild(u * 4.7 + 9.); float t = .42 * b.r + .26 * a.r + .2 * d.g + .12 * m.g + .16 * smoothstep(.45, 0., gap), off = smoothstep(.5, .508, t), px = max(length(fwidth(u)), .0004);
+    c = mix(vec3(.43,.42,.37) * (.62 + .45 * b.g + .2 * m.g), vec3(.25,.24,.22) * (.5 + .5 * d.g + .5 * m.g), off);
+    vec2 w = u + .3 * (b.gr - .5) + .05 * (d.gr - .5); float some = smoothstep(.48, .56, a.g * .6 + b.g * .4), cr = some > 0. ? cracks(w * .55) : 1.; c *= 1. - .6 * some * smoothstep(.006 + px * .5, .002, cr);
+    float j = abs(fract(P.x / 1.48 + .3) - .5) * 1.48, gone = smoothstep(.42, .55, texture(tNoise, vec2(floor(P.x / 1.48) * .37, P.z * .21)).r); c *= 1. - mix(.18, .72, gone) * smoothstep(.006 + .012 * gone * d.g + px, .003, j);
+    float far = gap + 1.5 * (b.r - .5) + .4 * (d.r - .5);
+    c *= mix(vec3(1.), vec3(.6,.47,.34), max(smoothstep(.9, .55, far) * .55, .5 * smoothstep(.07, 0., abs(far - .85)))); c = mix(c, c * vec3(.5,.47,.42), smoothstep(.56, .7, b.b * .4 + a.r * .6));
+    ro = .97; h = (1. - off) * .002 + .001 * d.g + .0007 * m.g;
   } else if (k == 6) {
     c *= .65 + .4 * a.g + .15 * b.r; c *= .8 + .28 * smoothstep(.2, .75, b.g);
-    if (abs(N.y) < .5) c *= mix(vec3(1.), vec3(.48,.42,.32), leak(u.x, ${f(OFFICE.h)} - v, 2.) * .85);
-    float pe = smoothstep(.7, .72, b.r * .8 + d.g * .2); c = mix(c, vec3(.36,.33,.29), pe); c = mix(c, c * vec3(.62,.70,.62), smoothstep(1.32, 1.30, v)); h = -.003 * pe;
+    float pe = smoothstep(.7, .72, b.r * .8 + d.g * .2); c = mix(c, vec3(.36,.33,.29), pe); h = -.003 * pe;
   } else if (k == 7) {
     carton(N, f, sd, face, b, d, c, ro, h);
   } else { c *= .7 + .5 * b.g; ro = .7; }
@@ -588,6 +600,12 @@ void fitting(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out float
     vec3 p = c * (.65 + .6 * a.g + .25 * (d.g - .5)); c = mix(p, vec3(.15, .085, .06) * (.6 + .8 * d.g), off * .8); c = mix(c, rust, max(deep, off * .35)); c = mix(c, vec3(.15, .145, .13), dust * .75); ro = .95; h += .0011 * (1. - off) + .0008 * d.g * off;
   } else if (k == 4) { c = vec3(.006); ro = 1.; }
   else if (k == 6) { c *= .45 + .5 * a.g + .5 * (d.g - .3) + .2 * (d.a - .5); c = mix(c, rust, .5 * smoothstep(.55, .7, b.r)); ro = 1.; h += .004 * d.g + .004 * b.g; }
+  else if (k >= 7) { // painted wood: the paint cracks along the grain and falls off, the wood under it went grey
+    vec2 g = k == 7 ? vU.yx : vU.xy; g += vU.z * 7.; vec2 gx = dFdx(k == 7 ? vU.yx : vU.xy), gy = dFdy(k == 7 ? vU.yx : vU.xy); vec2 s1 = vec2(.5, 9.), s2 = vec2(1.9, 31.);
+    vec4 r = textureGrad(tNoise, g * s1, gx * s1, gy * s1), t = textureGrad(tNoise, g * s2, gx * s2, gy * s2);
+    float off = smoothstep(.5, .515, .4 * a.r + .22 * b.r + .22 * r.g + .16 * t.g); vec3 wood = mix(vec3(.085,.07,.055), vec3(.21,.185,.155), .5 * r.g + .5 * t.g);
+    c = mix(c * (.6 + .45 * b.g + .2 * (t.g - .5)), wood, off); c *= 1. - .5 * smoothstep(.72, .8, t.g) * off; c = mix(c, vec3(.06,.052,.042), .5 * smoothstep(.5, .7, a.g)); c = mix(c, vec3(.13,.125,.11), dust * .6); ro = .95; h += .0006 * (1. - off) + .0012 * t.g * off;
+  }
   else { // enamel plate
     vec4 s = texture2D(tLabel, vU.xy); if (s.a < .4) discard; c = pow(s.rgb / s.a, vec3(2.2)) * (.55 + .5 * a.g); vec4 z = texture2D(tNoise, P.xy * 3.1), y = texture2D(tNoise, P.xy * 9.7); c = mix(c, rust, smoothstep(.66, .68, .6 * z.r + .4 * y.g)); ro = .95; }
 }

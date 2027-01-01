@@ -25,7 +25,21 @@ export const WINDOWS_Z = [1.5, 6.5, 11.5];
 export const GATE = { hw: 3, h: 1.75 }; // opening in the west wall under the half-lowered door
 export const DIVIDER = { x: -4, hw: 0.15 }; // wall between the two halls
 export const DOORWAY = { x: -17.6, hw: 0.65, h: 2.3 }; // steel door in the south wall, render/fittings.js draws it
-export const OFFICE = { x: 10, z: -5, h: 3.2 }; // the corner x > 10, z < -5
+// the corner x > 10, z < -5. The ceiling has to stay below the windows (WIN.y0)
+export const OFFICE = {
+  x: 10,
+  z: -5,
+  h: 2.8,
+  slab: 0.15,
+  door: [12, 13.2], // x, in the wall to the hall
+  window: [14.5, 18],
+  side: [-12, -10.7], // z, a doorway in the west wall
+  // in the ceiling, from west to east: x, x, z, z
+  holes: [
+    [11.5, 13.3, -13.3, -11.7],
+    [15.8, 18.7, -12.7, -9.9],
+  ],
+};
 // Blocks for talking about places, such as C4: letters go east from the gate, numbers go south.
 // Their borders are the cuts in the concrete floor (see ground() in shaders.js).
 export const BLOCK = 4;
@@ -211,21 +225,31 @@ W(-2.5, 6.5, 0, H);
 W(6.5, 8.1, 2.3, H);
 W(8.1, Z, 0, H);
 // office
-const OC = 0xa9a698;
-B(10, 0, -5.2, 12, 3.2, -5, K.PLASTER, OC);
-B(12, 2.2, -5.2, 13.2, 3.2, -5, K.PLASTER, OC);
-B(13.2, 0, -5.2, 14.5, 3.2, -5, K.PLASTER, OC);
-B(14.5, 0, -5.2, 18, 1, -5, K.PLASTER, OC);
-B(14.5, 2.3, -5.2, 18, 3.2, -5, K.PLASTER, OC);
-B(18, 0, -5.2, X, 3.2, -5, K.PLASTER, OC);
-B(10, 0, -Z, 10.2, 3.2, -12, K.PLASTER, OC);
-B(10, 2.2, -12, 10.2, 3.2, -10.7, K.PLASTER, OC);
-B(10, 0, -10.7, 10.2, 3.2, -5.2, K.PLASTER, OC);
-B(15, 0, -Z, 15.15, 3.2, -9, K.PLASTER, OC);
-B(10, 3.2, -Z, 16.5, 3.35, -5, K.PLASTER, 0x9c998d);
-B(18.3, 3.2, -Z, X, 3.35, -5, K.PLASTER, 0x9c998d);
-B(16.5, 3.2, -10, 18.3, 3.35, -5, K.PLASTER, 0x9c998d);
-B(16.5, 3.2, -Z, 18.3, 3.35, -12, K.PLASTER, 0x9c998d);
+const OC = 0xd2cfc2; // whitewash; the shader has its own colours, this is for the baked light
+{
+  const { x, z, h, slab, door, window: win, side, holes } = OFFICE,
+    top = h + slab,
+    w = 0.2;
+  B(x, 0, z - w, door[0], h, z, K.PLASTER, OC);
+  B(door[0], 2.2, z - w, door[1], h, z, K.PLASTER, OC);
+  B(door[1], 0, z - w, win[0], h, z, K.PLASTER, OC);
+  B(win[0], 0, z - w, win[1], 1, z, K.PLASTER, OC);
+  B(win[0], 2.3, z - w, win[1], h, z, K.PLASTER, OC);
+  B(win[1], 0, z - w, X, h, z, K.PLASTER, OC);
+  B(x, 0, -Z, x + w, h, side[0], K.PLASTER, OC);
+  B(x, 2.2, side[0], x + w, h, side[1], K.PLASTER, OC);
+  B(x, 0, side[1], x + w, h, z - w, K.PLASTER, OC);
+  B(15, 0, -Z, 15.15, h, -9, K.PLASTER, OC);
+  const CC = 0xc8c5b9;
+  let from = x;
+  for (const [x0, x1, z0, z1] of holes) {
+    B(from, h, -Z, x0, top, z, K.PLASTER, CC);
+    B(x0, h, z1, x1, top, z, K.PLASTER, CC);
+    B(x0, h, -Z, x1, top, z0, K.PLASTER, CC);
+    from = x1;
+  }
+  B(from, h, -Z, X, top, z, K.PLASTER, CC);
+}
 
 // ---- props ----
 const crate = (x, z, s, y = 0, h = s) =>
@@ -418,6 +442,33 @@ export function ray(ox, oy, oz, dx, dy, dz, max, skipGhost) {
   hit.ax = bax;
   hit.s = bi < 0 ? 0 : -Math.sign([dx, dy, dz][bax]);
   return bi >= 0;
+}
+
+// The outer walls are cut along the ceiling of the office, the floor under the middle of its walls. Points of the
+// lightmap outside would otherwise shine into the room, because light is blended between neighbours on one box.
+{
+  const cut = (b, ax, at) => {
+    const rest = { ...b, a: [...b.a], b: [...b.b] };
+    b.b[ax] = rest.a[ax] = at;
+    boxes.push(rest);
+    return rest;
+  };
+  const floor = boxes.find((b) => b.kind === K.FLOOR && b.b[1] === 0);
+  cut(floor, 2, OFFICE.z - 0.1);
+  cut(floor, 0, OFFICE.x + 0.1);
+  const outer = (test) => boxes.find((b) => b.kind === K.BRICK && b.a[1] === 0 && test(b));
+  cut(
+    cut(
+      outer((b) => b.b[2] === -Z),
+      0,
+      OFFICE.x,
+    ),
+    1,
+    OFFICE.h,
+  ); // north
+  const east = outer((b) => b.a[0] === X && b.a[2] === -Z);
+  cut(east, 2, OFFICE.z);
+  cut(east, 1, OFFICE.h);
 }
 
 // ---- lightmap layout: a grid of points on every face, edges included ----

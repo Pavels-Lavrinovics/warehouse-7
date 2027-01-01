@@ -1,15 +1,15 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "spawn": "62a1712218fc8e29",
-  "gate": "8633e918d64f325b",
-  "container": "071d9f91bb57cc8f",
-  "racks": "d603ac6fc5e7492f",
-  "skylight": "1d998db4493819c5",
-  "east-hall": "ff81d64b21522054",
-  "forklift": "7bfe55a105ba98ad",
-  "office": "a4646a7a871c80a2",
-  "office-flashlight": "ba38215cc051202b"
+  "spawn": "0448b669ef447a65",
+  "gate": "ec5ca34c99337582",
+  "container": "7063585a25b767ac",
+  "racks": "f99bd302ddba635b",
+  "skylight": "87ef1a059217ba3b",
+  "east-hall": "dcf804ba6969d571",
+  "forklift": "e3c91f803305fcc7",
+  "office": "a158f58007506684",
+  "office-flashlight": "95ca0ce1951ff488"
  },
  "states": {
   "spawn": {
@@ -133,7 +133,7 @@
    "sounds": [
     "puddle at 2.825708 0 7.522877 g=1.203837 occl=false wet=0.5",
     "step at -6.980453 0 -3.848866 g=0.65351 occl=true wet=0.5",
-    "puddle at 16.923318 0 -10.504147 g=0.70192 occl=true wet=0.5",
+    "step at 16.923318 0 -10.504147 g=0.70192 occl=true wet=0.5",
     "step at 17 0 8.287287 g=0.741216 occl=false wet=0.5"
    ]
   },

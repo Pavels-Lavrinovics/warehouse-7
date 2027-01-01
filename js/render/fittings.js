@@ -10,11 +10,13 @@ import { decalTexture } from './decals.js';
 // materials, see fitting() in shaders.js
 const DOOR = 0,
   CABINET = 1,
-  STEEL = 2,
   PIPE = 3,
   VOID = 4,
-  SIGN = 5,
-  MORTAR = 6;
+  SIGN = 5;
+export const STEEL = 2,
+  MORTAR = 6,
+  WOOD_UP = 7, // the grain runs up
+  WOOD_ACROSS = 8;
 
 const Z = ROOM.z, // everything here is on the south wall, except for one pipe
   GREEN = '#59665c',
@@ -28,7 +30,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 
 // ---- parts ----
-class Parts {
+export class Parts {
   constructor() {
     this.a = { position: [], normal: [], aCol: [], aM: [], aKind: [], aU: [] };
     this.seed = 0;
@@ -537,22 +539,27 @@ function water(p, m) {
   m.stain(-13.2, y - 0.04, 0.08, 1.1);
 }
 
+export function fittingMesh(p, name, tLabel = null) {
+  const mesh = new THREE.Mesh(
+    p.geometry(),
+    new THREE.ShaderMaterial({
+      defines: { FITTING: 1 },
+      vertexShader: VS_DYN,
+      fragmentShader: FS_DYN,
+      uniforms: { ...U, uVM: { value: 0 }, uMask: { value: 1 }, tLabel: { value: tLabel } },
+    }),
+  );
+  mesh.name = name; // names are used by test/gpu.mjs
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
 export function fittings(scene) {
   const make = (name, build) => {
     const p = new Parts(),
       m = new Marks();
     build(p, m);
-    const mesh = new THREE.Mesh(
-      p.geometry(),
-      new THREE.ShaderMaterial({
-        defines: { FITTING: 1 },
-        vertexShader: VS_DYN,
-        fragmentShader: FS_DYN,
-        uniforms: { ...U, uVM: { value: 0 }, uMask: { value: 1 }, tLabel: { value: labels } },
-      }),
-    );
-    mesh.name = name; // names are used by test/gpu.mjs
-    mesh.frustumCulled = false;
+    const mesh = fittingMesh(p, name, labels);
     const marks = m.mesh();
     marks.frustumCulled = false;
     scene.add(mesh, marks);

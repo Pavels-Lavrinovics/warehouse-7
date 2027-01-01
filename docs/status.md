@@ -36,21 +36,20 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 
 ## Next
 
-0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reworked in the empty building so far: the roller door (rust only), steel angles with warning stripes around the gate, the roof (no reflections, wet patches above the puddles from leaks), the columns (cracks, broken edges, reinforcement). Then the group `panels,pipes`: pipes and cabinets are accepted (the open one is stripped empty); the door was made again: set into the wall, dented, peeling paint, broken plaster around it. Seen but not done: straight edges in the reflections of puddles, the office walls are plainer than the brick ones.
-1. Weapon and hands.
+0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reworked in the empty building so far: the roller door (rust only), steel angles with warning stripes around the gate, the roof (no reflections, wet patches above the puddles from leaks), the columns (cracks, broken edges, reinforcement). Then the group `panels,pipes`: pipes and cabinets are accepted (the open one is stripped empty); the door was made again: set into the wall, dented, peeling paint, broken plaster around it. The office: its ceiling is below the windows now and has two broken holes that let light in; the same plaster and brick as in the halls with its own paint, wooden frames in the openings, no rain under its ceiling. Seen but not done: straight edges in the reflections of puddles.
+1. Weapon and hands: a realistic model, made in code or a ready one (glTF, `.glb`, with a licence for a public game). The red dot sight: clear glass with a bright red mark. Recoil that is seen: stronger, in all directions, different with every shot. Sometimes sparks fly out with the muzzle flash.
 2. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
 4. Recordings for the sounds that are still synthesised. The present recordings are previews from Soundstripe: before anything is published, replace them with licensed downloads and check that the licence covers a public game and a public repository.
 5. Bullet holes in the roof: a shot at the ceiling leaves a hole that daylight comes through, with the same glare and halo as the windows, in proportion to the size of the hole.
 6. Bullet impacts, more realistic. Concrete: chips of stone fly off in a random pattern, random in number and size. Metal objects: bright sparks that fall to the floor, cool down and fade.
-7. The office does not match the rest of the map. It looks like plastic; its ceiling (3.2 m) is above the lower edge of the windows (3 m), so a strip of window shows inside; rain puddles lie under its roof, because `rained()` does not know about the office.
-8. Camera like in *Bodycam*. The picture does not shake with the steps (stabilised), the dark frame around it does; the frame also jolts from shots and from quick turns. The camera must allow sharp movements, now it is too smooth.
-9. Puddles reflect only the room and its windows (`env()` is a formula, not a picture). Objects, columns and walls with their colours are missing. Decide on a method and measure its cost.
-10. New features, first a hostage.
+7. Camera like in *Bodycam*. The picture does not shake with the steps (stabilised), the dark frame around it does; the frame also jolts from shots and from quick turns. The camera must allow sharp movements, now it is too smooth.
+8. Puddles reflect only the room and its windows (`env()` is a formula, not a picture). Objects, columns and walls with their colours are missing. Decide on a method and measure its cost.
+9. New features, first a hostage.
 
 Ideas that were offered but not decided: a suppressor for the M4 (the author found its sound: `m4-fire-single-bass-echo`, bass +2 dB below 220 Hz, 0.26 s long); an "Ultra" quality with 1440 lines.
 
-Edges of objects: real rounded or chipped edges made of polygons, not a trick of the light. Done for each group when its turn comes (crates, pallets, barriers, racks). Concrete and wood get chips, an even rounding looks like plastic.
+Edges of objects: real rounded or chipped edges made of polygons, not a trick of the light. Done for each group when its turn comes (crates, pallets, barriers, racks). The step at the foot of the columns: its upper outer edge is too sharp, it should be cut at an angle (a chamfer), not rounded. Concrete and wood get chips, an even rounding looks like plastic.
 
 ## Performance budget
 
