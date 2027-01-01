@@ -9,6 +9,7 @@ import { paperTexture, paperQuads } from './papers.js';
 import { columnGeometry, reinforcement } from './columns.js';
 import { barrels } from './barrels.js';
 import { forklift } from './forklift.js';
+import { fittings } from './fittings.js';
 import { debris } from './debris.js';
 
 export function buildWorld(scene) {
@@ -126,6 +127,7 @@ export function buildWorld(scene) {
   if (shown('papers')) decals(paperQuads(), papers, { PAPER: 1 }, 0.6);
   if (shown('barrels')) barrels(scene, papers);
   if (shown('forklift')) forklift(scene);
+  fittings(scene);
 
   const cm = new THREE.Mesh(
     columnGeometry(),

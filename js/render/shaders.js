@@ -526,12 +526,48 @@ float machine(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out floa
 #endif
 `;
 
+// The door, the cabinets and the pipes. vU: place on the surface in metres and a number of the part, vM.x: how much light gets there
+const FITTING = /* glsl */ `
+#ifdef FITTING
+varying float vKind; varying vec3 vU; uniform sampler2D tLabel;
+void fitting(vec3 P, vec3 N, inout vec3 c, out float ro, out float me, out float h){
+  int k = int(vKind + .5); vec2 ux = dFdx(vU.xy), uy = dFdy(vU.xy), u = vU.xy + floor(vU.z * 97. + .5) * vec2(.373, .519);
+  #define SMP(f, o) textureGrad(tNoise, u * (f) + (o), ux * (f), uy * (f))
+  vec4 a = SMP(.43, .13), b = SMP(1.37, .57), d = SMP(5.3, .31); float n = .42 * a.r + .33 * b.r + .25 * b.g + .12 * (d.g - .5), up = smoothstep(.6, .9, N.y);
+  vec3 rust = mix(vec3(.05, .029, .021), vec3(.14, .068, .036), smoothstep(.35, .68, .5 * b.g + .5 * d.g)) * (.65 + .7 * d.a); float dust = up * smoothstep(.2, .5, b.g + .2 * d.r);
+  ro = .9; me = 0.; h = .0003 * d.g;
+  if (k <= 1) { // old enamel: faded, chipped to primer and rust, dirt runs down
+    vec3 p = c * (.68 + .5 * a.g + .2 * (d.g - .5)); p = mix(p, vec3(dot(p, vec3(.35, .5, .15))) * 1.2, .3 * smoothstep(.4, .6, a.r));
+    float run = smoothstep(.45, .7, textureGrad(tNoise, vec2(P.x * 2.3, P.y * .12), dFdx(P.xy) * vec2(2.3, .12), dFdy(P.xy) * vec2(2.3, .12)).g) * step(abs(N.y), .5); p *= mix(vec3(1.), vec3(.58, .5, .42), run * (k == 0 ? .4 : .55) * smoothstep(.35, .6, b.r * .5 + a.g * .5));
+    float low = k == 0 ? smoothstep(.55, .02, P.y + .3 * (b.r - .5)) : 0.; p = mix(p, vec3(.05, .045, .038), low * .65);
+    if (k == 0) {
+      vec2 q = vec2((-17.6 - P.x) / .78 + .5, (P.y - 1.48) / .39 + .5); // words on the door
+      if (N.z < -.5 && all(lessThan(abs(q - .5), vec2(.49)))) { float s = textureLod(tLabel, vec2(q.x, .5 + q.y * .5), clamp(log2(length(fwidth(P)) * 660.), 0., 6.)).a; p = mix(p, vec3(.42, .39, .32) * (.6 + .5 * a.g), s * smoothstep(.62, .42, .6 * d.g + .4 * b.r) * .75); }
+      float hand = smoothstep(.3, .03, length((P.xy - vec2(-17.17, 1.15)) * vec2(1.2, .7))); p = mix(p, vec3(.055, .05, .043), hand * .55 * smoothstep(.25, .6, b.g)); // hands
+      h += .012 * smoothstep(.4, .7, a.r) * smoothstep(1.3, .5, P.y); // dents from boots and pallets
+    }
+    float ru = n + .11 * low - (k == 0 ? .665 : .7), bare = smoothstep(0., .01, ru), prim = smoothstep(-.03, -.022, ru + .02 * (d.r - .5)); p = mix(p, vec3(.17, .1, .075) * (.7 + .6 * d.g), prim * .55);
+    c = mix(p, rust, bare); c = mix(c, vec3(.13, .125, .11), dust * .6); ro = .97; h += .0007 * (1. - bare) + .0008 * d.g * bare;
+  } else if (k == 2) { // zinc and bare steel gone dull
+    float ru = smoothstep(.5, .62, n); c = mix(c * (.6 + .6 * b.g + .3 * (d.a - .5)), rust, ru); c = mix(c, vec3(.13, .125, .11), dust * .5); ro = .92; h += .0005 * d.g * ru;
+  } else if (k == 3) { // pipes: thick old paint that comes off in flakes
+    float under = smoothstep(.2, -.9, N.y), fl = n + .05 * under - .52, off = smoothstep(0., .008, fl), deep = smoothstep(.05, .075, fl + .06 * (d.r - .5));
+    vec3 p = c * (.65 + .6 * a.g + .25 * (d.g - .5)); c = mix(p, vec3(.15, .085, .06) * (.6 + .8 * d.g), off * .8); c = mix(c, rust, max(deep, off * .35)); c = mix(c, vec3(.15, .145, .13), dust * .75); ro = .95; h += .0011 * (1. - off) + .0008 * d.g * off;
+  } else if (k == 4) { c = vec3(.006); ro = 1.; }
+  else { // enamel plate
+    vec4 s = texture2D(tLabel, vU.xy); if (s.a < .4) discard; c = pow(s.rgb / s.a, vec3(2.2)) * (.55 + .5 * a.g); vec4 z = texture2D(tNoise, P.xy * 3.1), y = texture2D(tNoise, P.xy * 9.7); c = mix(c, rust, smoothstep(.66, .68, .6 * z.r + .4 * y.g)); ro = .95; }
+}
+#endif
+`;
+
 export const VS_DYN = /* glsl */ `
 attribute vec3 aCol; attribute vec2 aM; varying vec3 vP, vN, vC, vO; varying vec2 vM; uniform float uVM;
 #ifdef BARREL
 attribute vec4 aB; attribute float aKind; varying vec4 vB; varying float vKind;
 #elif defined(MACHINE)
 attribute float aKind; varying float vKind;
+#elif defined(FITTING)
+attribute float aKind; attribute vec3 aU; varying float vKind; varying vec3 vU;
 #endif
 void main(){ mat4 m = modelMatrix;
 #ifdef USE_INSTANCING
@@ -542,6 +578,8 @@ void main(){ mat4 m = modelMatrix;
   vB = aB; vKind = aKind;
 #elif defined(MACHINE)
   vKind = aKind;
+#elif defined(FITTING)
+  vKind = aKind; vU = aU;
 #endif
 #ifdef USE_INSTANCING_COLOR
   vC *= instanceColor;
@@ -556,6 +594,7 @@ export const FS_DYN =
   BARREL +
   OCCLUSION_IF +
   MACHINE +
+  FITTING +
   /* glsl */ `
 uniform float uVM, uMask; varying vec3 vP, vN, vC, vO; varying vec2 vM;
 void main(){
@@ -565,6 +604,8 @@ void main(){
 #elif defined(MACHINE)
   if (!gl_FrontFacing) N = -N;
   float h, shade = machine(vP, N, c, ro, me, h); N = bump(vP, N, h);
+#elif defined(FITTING)
+  float h, shade = vM.x; fitting(vP, N, c, ro, me, h); N = bump(vP, N, h);
 #else
   float shade = 1.; float s = uVM > .5 || uMask < .5 ? 9. : 2.5; vec3 w = abs(normalize(cross(dFdx(vO), dFdy(vO)))); vec2 u = (w.x > w.y && w.x > w.z ? vO.zy : w.y > w.z ? vO.xz : vO.xy) * s;
   vec4 a = texture2D(tNoise, u * .35), d = texture2D(tNoise, u * 1.7);

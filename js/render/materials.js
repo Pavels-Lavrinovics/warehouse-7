@@ -13,9 +13,9 @@ export const dynMat = (o = {}) =>
 export const worldDyn = dynMat({ side: THREE.DoubleSide });
 
 // a shadow drawn over the floor: multiplies the picture, keeps the motion blur mask in alpha
-export const shadowMat = (fragmentShader, uniforms = {}) =>
+export const shadowMat = (fragmentShader, uniforms = {}, declare = '', pass = '') =>
   new THREE.ShaderMaterial({
-    vertexShader: `varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
+    vertexShader: `varying vec2 vU; varying vec3 vP; ${declare} void main(){ vU = uv; vP = position; ${pass} gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`,
     fragmentShader,
     uniforms,
     transparent: true,

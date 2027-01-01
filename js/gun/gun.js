@@ -105,12 +105,13 @@ export class Gun {
     return V(0, 0, -1).applyQuaternion(this.q);
   }
   reload() {
-    if (this.rl || this.mags <= 0 || this.ammo >= GUN.magazine) return;
+    if (this.away || this.rl || this.mags <= 0 || this.ammo >= GUN.magazine) return;
     const e = !this.chamber;
     this.rl = { t: 0, d: e ? TL.empty : TL.tac, e, f: {} };
     this.G.audio.play('cloth', { g: 0.5 });
   }
   mode() {
+    if (this.away) return;
     this.auto = !this.auto;
     this.sw = 1;
     this.hud = 2;
@@ -184,9 +185,15 @@ export class Gun {
     o.q.copy(this.q).multiply(E(-Math.PI / 2, 0, 0));
     fx.smoke(ej, r.multiplyScalar(0.8), { a: 0.07, size: 0.015, grow: 0.15, life: 0.4 });
   }
+  // nothing in the hands while exploring the map: the author judges the building there
+  get away() {
+    return this.G.explore;
+  }
   update(dt, inp) {
     const { player, audio, fx } = this.G,
       m = this.m;
+    for (const o of [m.root, ...m.arms]) o.visible = !this.away;
+    if (this.away) return;
     this.cd -= dt;
     this.since += dt;
     this.heat = Math.max(0, this.heat - dt * 0.12);

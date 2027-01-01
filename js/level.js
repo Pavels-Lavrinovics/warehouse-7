@@ -335,16 +335,13 @@ C(14.6, 0, -11.4, 0.7, 1.9, 1, K.METAL, 0x6d756f);
 C(19.6, 0, -9, 0.6, 1.3, 1.6, K.METAL, 0x6d756f);
 card(16, 0, -13.2, 0.8, 0.6, 0.7);
 card(17.4, 0.77, -6.6, 0.5, 0.35, 0.4);
-// dummy doors and electrical boxes
+// a door that does not open and electrical cabinets; render/fittings.js draws them and the pipes
 group = 'panels';
-C(-17.6, 0, 13.96, 1.2, 2.2, 0.1, K.METAL, 0x55625a);
-C(-12.4, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c);
-C(6, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c);
+C(-17.6, 0, 13.96, 1.2, 2.2, 0.1, K.METAL, 0x55625a, { model: true });
+C(-12.4, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c, { model: true });
+C(6, 1.2, 13.93, 0.7, 1, 0.16, K.METAL, 0x6c716c, { model: true });
 group = '';
-// ceiling pipes and rubble
-for (const z of [-13.6, 13.6])
-  beams.push({ a: [-X, 6.55, z], b: [X, 6.55, z], w: 0.16, h: 0.16, col: lin(0x5d5148), group: 'pipes' });
-beams.push({ a: [-X, 2.7, 13.8], b: [-4.2, 2.7, 13.8], w: 0.1, h: 0.1, col: lin(0x7a4632), group: 'pipes' });
+// rubble
 for (const s of SKYLIGHTS)
   for (let i = 0; i < 26; i++) {
     const x = s[0] + (rnd() - 0.5) * 4.5,

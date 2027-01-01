@@ -13,6 +13,7 @@ export function updateHud(G) {
   const n = g.ammo + (g.chamber ? 1 : 0);
   $('ammo').textContent = g.rl && !g.rl.f.done ? 'reloading' : n === 0 ? 'empty' : n;
   $('mags').textContent = `mags ${g.mags}  ${g.auto ? 'auto' : 'semi'}`;
+  $('am').style.display = G.explore ? 'none' : '';
   $('am').style.opacity = g.hud > 0 || n < 9 || g.rl ? 1 : 0.38;
   const { pos, aimYaw } = G.player,
     deg = Math.round((aimYaw * 180) / Math.PI);

@@ -1,13 +1,13 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "spawn": "eb62bfb8c9265183",
+  "spawn": "a9d73cec8d4d13db",
   "gate": "8633e918d64f325b",
-  "container": "5917f1bcee87014e",
-  "racks": "751a42f06b404106",
-  "skylight": "c471e8867b28faad",
-  "east-hall": "3a59ca1e6b5f328f",
-  "forklift": "b2bb189446e7654d",
+  "container": "071d9f91bb57cc8f",
+  "racks": "d603ac6fc5e7492f",
+  "skylight": "1d998db4493819c5",
+  "east-hall": "02316019dae7ba14",
+  "forklift": "7bfe55a105ba98ad",
   "office": "a4646a7a871c80a2",
   "office-flashlight": "ba38215cc051202b"
  },

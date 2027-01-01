@@ -36,13 +36,14 @@ A picture as close as possible to the game *Bodycam*: realistic, grey and cold, 
 
 ## Next
 
-0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reworked in the empty building so far: the roller door (rust only), steel angles with warning stripes around the gate, the roof (no reflections, wet patches above the puddles from leaks), the columns (cracks, broken edges, reinforcement). Seen but not done: straight edges in the reflections of puddles, the office walls are plainer than the brick ones.
+0. Review of realism, asked for by the author: start with the empty building (`?show=`), add one group of objects at a time, rework whatever does not look real. Reworked in the empty building so far: the roller door (rust only), steel angles with warning stripes around the gate, the roof (no reflections, wet patches above the puddles from leaks), the columns (cracks, broken edges, reinforcement). Then the group `panels,pipes`: pipes and cabinets are accepted (the open one is stripped empty); the door is not realistic enough yet. Seen but not done: straight edges in the reflections of puddles, the office walls are plainer than the brick ones.
 1. Weapon and hands.
 2. Forklift tyre marks on the floor, on a path that avoids columns and barriers.
 3. More drawings by the author: graffiti and possibly posters (see "Adding a drawing" in `CLAUDE.md`).
 4. Recordings for the sounds that are still synthesised. The present recordings are previews from Soundstripe: before anything is published, replace them with licensed downloads and check that the licence covers a public game and a public repository.
 5. Bullet holes in the roof: a shot at the ceiling leaves a hole that daylight comes through, with the same glare and halo as the windows, in proportion to the size of the hole.
-6. New features, first a hostage.
+6. Bullet impacts, more realistic. Concrete: chips of stone fly off in a random pattern, random in number and size. Metal objects: bright sparks that fall to the floor, cool down and fade.
+7. New features, first a hostage.
 
 Ideas that were offered but not decided: a suppressor for the M4 (the author found its sound: `m4-fire-single-bass-echo`, bass +2 dB below 220 Hz, 0.26 s long); an "Ultra" quality with 1440 lines.
 

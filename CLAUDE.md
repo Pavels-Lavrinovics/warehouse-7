@@ -60,7 +60,7 @@ G.draw(1 / 60);
 - `js/bullets.js`: `G.bullet` (hits, penetration, impacts for both player and enemies) and `G.sightDist`
 - `js/input.js`: `G.inp`, pointer lock
 - `js/states.js`: `G.begin`, `G.pause`, `G.restart`, `G.finish`, `G.onDeath`, `G.onClear`
-- Explore mode (`G.explore`, set by `G.begin(true, true)`) has no enemies; the HUD shows the position
+- Explore mode (`G.explore`, set by `G.begin(true, true)`) has no enemies and no weapon in the hands (`Gun.away`); the HUD shows the position
 - `js/ui.js`: DOM only (HUD, menus, result screen); `js/settings.js`: saved options
 
 Game state is `menu | play | pause | end`, mirrored to `document.body.dataset.s` for CSS.
@@ -94,6 +94,7 @@ All scene materials are custom `ShaderMaterial`s; there are no Three.js lights. 
 - `graffiti.js` and `papers.js` (old notices and posters) draw texture atlases on a canvas and list the places on the walls (`decals.js`, which throws if one hangs off its wall); the quads reuse the wall shader with `GRAFFITI` defined, so paint gets the same light and wear. `drawings.js` holds the author's own drawings exported from Figma as SVG paths. Use every drawing once: repeats are noticed. `debris.js` scatters litter with its own random sequence; it has no collision and needs no bake.
 - `barrels.js` builds the steel drums from `cyls`; their paint and rust are `barrel()` in `shaders.js`, compiled into the `dynMat` shader with `BARREL` defined. They are not in the baked light, so they bring their own shadow for the floor (`shadowMat`).
 - `columns.js` draws the concrete columns (boxes with `skin`, the number of the column): chipped edges, broken places listed in `BROKEN`, reinforcement. They use the wall shader with `COLUMN` defined and the baked light of their boxes. `hollowAt()` keeps bullet marks out of the holes.
+- `fittings.js` draws the door, the electrical cabinets and all pipes, with a material number for each part; `fitting()` in `shaders.js` (`FITTING` defined) shades them. The same file draws their soft shadows and rust stains on the walls. Pipes have no collision.
 - `forklift.js` builds the forklift from parts with a material number each; `machine()` in `shaders.js` (`MACHINE` defined) shades them. `occlusion.js` gives it soft shadows on itself and on the floor: a small grid around the object, filled at start-up from the boxes in `SOLID`. Move its boxes in `level.js` and the model together.
 - The only dynamic lights are one muzzle flash and the flashlight, passed as `U.uFlash*` and `U.uTorch*`.
 - Framebuffer alpha is a motion blur mask (0 for the weapon, 1 for the world), so transparent materials use custom blending that preserves destination alpha.
