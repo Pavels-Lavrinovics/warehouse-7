@@ -1,6 +1,6 @@
 // Builds the level: boxes with baked light, details, glass, sky, dust
 import * as THREE from 'three';
-import { boxes, thin, beams, panes, faces, AW, AH, shown } from '../level.js';
+import { boxes, thin, DOORWAY, ROOM, beams, panes, faces, AW, AH, shown } from '../level.js';
 import { U } from './uniforms.js';
 import { COMMON, RANGE, VS_STATIC, FS_STATIC } from './shaders.js';
 import { worldDyn, paint, merge } from './materials.js';
@@ -52,9 +52,25 @@ export function buildWorld(scene) {
           if (f) Lm.push((f.x + 0.5 + p * (f.nu - 1)) / AW, (f.y + 0.5 + q * (f.nv - 1)) / AH);
           else Lm.push(-1, -1);
         }
-        I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => k + base));
+        if (ax === 2 && s < 0 && f && inDoorway(b)) {
+          // the opening for the door: four more corners, no seams in the wall
+          const { x, hw, h: top } = DOORWAY;
+          for (const [X, Y] of [[x - hw, 0], [x - hw, top], [x + hw, top], [x + hw, 0]]) {
+            const p = (X - b.a[0]) / w,
+              q = (Y - b.a[1]) / h;
+            P.push(X, Y, b.a[2]);
+            N.push(...n);
+            Cc.push(...b.col);
+            Kd.push(b.kind, seed);
+            F.push(p * w, q * h, w, h);
+            Lm.push((f.x + 0.5 + p * (f.nu - 1)) / AW, (f.y + 0.5 + q * (f.nv - 1)) / AH);
+          } // prettier-ignore
+          I.push(...[0, 5, 4, 0, 3, 5, 3, 6, 5, 3, 2, 6, 2, 1, 6, 6, 1, 7].map((k) => k + base));
+        } else I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((k) => k + base));
       }
   };
+  const inDoorway = (b) =>
+    shown('panels') && b.a[2] === ROOM.z && b.a[1] === 0 && b.a[0] < DOORWAY.x && b.b[0] > DOORWAY.x;
   boxes.forEach((b, i) => b.vis && !b.model && !b.skin && add(b, i, (b.n * 0.618) % 1));
   thin.forEach((b, i) => add(b, -1, (i * 0.618) % 1));
   const g = new THREE.BufferGeometry();

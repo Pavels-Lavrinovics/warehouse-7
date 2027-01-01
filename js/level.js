@@ -24,6 +24,7 @@ export const WINDOWS_X = Array.from({ length: 8 }, (_, k) => -17.5 + WIN.step * 
 export const WINDOWS_Z = [1.5, 6.5, 11.5];
 export const GATE = { hw: 3, h: 1.75 }; // opening in the west wall under the half-lowered door
 export const DIVIDER = { x: -4, hw: 0.15 }; // wall between the two halls
+export const DOORWAY = { x: -17.6, hw: 0.65, h: 2.3 }; // steel door in the south wall, render/fittings.js draws it
 export const OFFICE = { x: 10, z: -5, h: 3.2 }; // the corner x > 10, z < -5
 // Blocks for talking about places, such as C4: letters go east from the gate, numbers go south.
 // Their borders are the cuts in the concrete floor (see ground() in shaders.js).

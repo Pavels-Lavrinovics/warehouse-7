@@ -1,12 +1,12 @@
 {
  "platform": "darwin arm64, Chromium 153.0.8010.12",
  "pictures": {
-  "spawn": "a9d73cec8d4d13db",
+  "spawn": "62a1712218fc8e29",
   "gate": "8633e918d64f325b",
   "container": "071d9f91bb57cc8f",
   "racks": "d603ac6fc5e7492f",
   "skylight": "1d998db4493819c5",
-  "east-hall": "02316019dae7ba14",
+  "east-hall": "ff81d64b21522054",
   "forklift": "7bfe55a105ba98ad",
   "office": "a4646a7a871c80a2",
   "office-flashlight": "ba38215cc051202b"

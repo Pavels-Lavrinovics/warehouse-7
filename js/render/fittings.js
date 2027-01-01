@@ -1,7 +1,7 @@
 // What hangs on the walls: the steel door, two electrical cabinets and the pipes.
 // The door and the cabinets are plain boxes in level.js (collision, baked light), this is what is seen.
 import * as THREE from 'three';
-import { ROOM, shown } from '../level.js';
+import { DOORWAY, ROOM, shown } from '../level.js';
 import { U } from './uniforms.js';
 import { VS_DYN, FS_DYN } from './shaders.js';
 import { shadowMat } from './materials.js';
@@ -13,7 +13,8 @@ const DOOR = 0,
   STEEL = 2,
   PIPE = 3,
   VOID = 4,
-  SIGN = 5;
+  SIGN = 5,
+  MORTAR = 6;
 
 const Z = ROOM.z, // everything here is on the south wall, except for one pipe
   GREEN = '#59665c',
@@ -110,6 +111,57 @@ class Parts {
       this.tube(kind, color, new THREE.CubicBezierCurve3(back, back.clone().lerp(p, k), on.clone().lerp(p, k), on), r);
       from = on;
     }
+  }
+  // a surface of nu x nv cells: f(i, j) gives the point, its place on the surface and how much light gets there
+  grid(kind, color, nu, nv, f, matrix) {
+    const { a } = this,
+      c = new THREE.Color(color),
+      s = (this.seed = (this.seed + 0.618) % 1),
+      g = new THREE.BufferGeometry(),
+      list = [],
+      index = [];
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) list.push(f(i, j));
+    for (let i = 0; i < nu; i++)
+      for (let j = 0; j < nv; j++) {
+        const k = i * (nv + 1) + j;
+        index.push(k, k + 1, k + nv + 1, k + 1, k + nv + 2, k + nv + 1);
+      }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(list.flatMap((v) => v.at), 3)); // prettier-ignore
+    g.setIndex(index);
+    g.computeVertexNormals();
+    if (matrix) g.applyMatrix4(matrix);
+    const { position: p, normal: n } = g.attributes;
+    for (const i of index) {
+      a.position.push(p.getX(i), p.getY(i), p.getZ(i));
+      a.normal.push(n.getX(i), n.getY(i), n.getZ(i));
+      a.aCol.push(c.r, c.g, c.b);
+      a.aM.push(list[i].shade, 0);
+      a.aKind.push(kind);
+      a.aU.push(...list[i].uv, s);
+    }
+  }
+  // sheet steel facing -z with a rounded rim, bent by warp(x, y)
+  sheet(kind, color, [x0, x1, y0, y1], z, thick, warp, lit, matrix) {
+    const r = 0.0025,
+      cells = (from, to) => {
+        const n = Math.max(1, Math.round((to - from) / 0.025));
+        const inner = Array.from({ length: n + 1 }, (_, i) => from + r + ((to - from - 2 * r) * i) / n);
+        return [[from, thick], [from, r], [from + r * 0.3, r * 0.3], ...inner.map((v) => [v, 0]), [to - r * 0.3, r * 0.3], [to, r], [to, thick]]; // prettier-ignore
+      },
+      U = cells(x0, x1),
+      Y = cells(y0, y1);
+    this.grid(
+      kind,
+      color,
+      U.length - 1,
+      Y.length - 1,
+      (i, j) => {
+        const [x, a] = U[i],
+          [y, b] = Y[j];
+        return { at: [x, y, z + Math.max(a, b) + warp(x, y)], uv: [x - 17.2, y + 0.55], shade: lit(x, y) };
+      },
+      matrix,
+    );
   }
   plate(x0, x1, y0, y1, z, [u, v, w, h]) {
     const g = new THREE.PlaneGeometry(x1 - x0, y1 - y0).rotateY(Math.PI).translate((x0 + x1) / 2, (y0 + y1) / 2, z),
@@ -228,39 +280,103 @@ function signs() {
 }
 
 // ---- the door, seen from the hall: hinges on the right (-x), lock on the left ----
+// It stands in an opening of the wall (DOORWAY in level.js), a few centimetres deep.
+const bump = (x, y, cx, cy, r) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (r * r));
+const ramp = (a, b, v) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// kicks and pallets left dents, the lower corner at the lock was levered out; x from the middle of the leaf
+const dent = (x, y) =>
+  0.034 * bump(x, y, -0.12, 0.5, 0.15) +
+  0.024 * bump(x, y, 0.17, 0.66, 0.1) +
+  0.02 * bump(x, y, -0.3, 1.22, 0.13) +
+  0.018 * bump(x, y, 0.1, 1.78, 0.2) +
+  0.005 * Math.sin(x * 5 + y * 2.3) * Math.sin(y * 3.1 + 1) -
+  0.045 * ramp(0.12, 0.53, x) * ramp(0.42, 0.02, y);
+
 function door(p, m) {
-  const x = -17.6,
-    front = Z - 0.055;
-  p.box(VOID, BLACK, [x, 1.1, Z - 0.02], [1.18, 2.18, 0.03]);
-  for (const s of [-1, 1]) p.box(DOOR, GREEN, [x + s * 0.57, 1.1, Z - 0.05], [0.065, 2.2, 0.12]);
-  p.box(DOOR, GREEN, [x, 2.17, Z - 0.05], [1.075, 0.065, 0.12]);
-  p.box(STEEL, ZINC, [x, 0.012, Z - 0.05], [1.075, 0.024, 0.13]);
-  // the leaf: a sheet with flat bars welded around it and across
-  p.box(DOOR, GREEN, [x, 1.082, front + 0.012], [1.055, 2.09, 0.02], { shade: 0.88 });
-  for (const s of [-1, 1])
-    p.box(DOOR, GREEN, [x + s * 0.4925, 1.082, front], [0.07, 2.09, 0.012], { shade: 0.85, r: 0.002 });
-  for (const [y, h] of [[0.09, 0.1], [0.92, 0.07], [2.092, 0.07]])
-    p.box(DOOR, GREEN, [x, y, front], [0.915, h, 0.012], { shade: 0.88, r: 0.002 }); // prettier-ignore
-  for (const y of [0.32, 1.86]) {
-    p.rod(DOOR, GREEN, V(x - 0.533, y - 0.07, front - 0.012), V(x - 0.533, y - 0.002, front - 0.012), 0.015);
-    p.rod(DOOR, GREEN, V(x - 0.533, y + 0.002, front - 0.012), V(x - 0.533, y + 0.07, front - 0.012), 0.015);
-    p.rod(STEEL, ZINC, V(x - 0.533, y + 0.07, front - 0.012), V(x - 0.533, y + 0.078, front - 0.012), 0.008);
+  const { x, hw, h } = DOORWAY,
+    face = Z + 0.035, // the frame
+    front = Z + 0.05; // the leaf
+  // mortar between the bricks and the frame, crumbled unevenly
+  const path = [];
+  for (let y = 0; y < h; y += 0.02) path.push([-1, y, 0]);
+  for (let t = -1; t <= 1; t += 0.035) path.push([t, h, 1]);
+  for (let y = h; y > -0.01; y -= 0.02) path.push([1, Math.max(0, y), 0]);
+  p.grid(MORTAR, '#77736a', path.length - 1, 7, (i, j) => {
+    const [s, y, top] = path[i],
+      t = 1 - j / 7,
+      n =
+        Math.sin(i * 0.31) * Math.sin(i * 0.127 + 2) + 0.6 * Math.sin(i * 0.83 + j) + 0.4 * Math.sin(i * 1.9 + j * 2.1),
+      hole = Math.sin(Math.PI * t) * (0.012 + 0.022 * ramp(0.1, 0.9, n)),
+      z = Z + 0.001 + 0.046 * t + hole;
+    const inset = 0.064 * t - 0.01; // starts behind the wall, so that no light comes through the seam
+    return {
+      at: [
+        x + Math.max(-hw + inset, Math.min(hw - inset, s * (hw + 0.01))),
+        top ? h - inset : Math.min(y, h - inset),
+        z,
+      ],
+      uv: [x + s * hw + 0.05 * t, y + (top ? s : 0)],
+      shade: 1.25 - 7 * (z - Z),
+    };
+  });
+  p.box(VOID, BLACK, [x, h / 2, Z + 0.17], [hw * 2 + 0.1, h + 0.1, 0.01]);
+  for (const s of [-1, 1]) {
+    p.box(DOOR, GREEN, [x + s * 0.571, 1.11, face + 0.035], [0.062, 2.28, 0.07], { shade: 0.85, r: 0.006 });
+    p.box(DOOR, GREEN, [x + s * 0.535, 1.11, face + 0.06], [0.03, 2.28, 0.05], { shade: 0.35 }); // the stop behind the leaf
   }
-  // handle: a bent bar on a worn plate, the keyhole under it
-  const hx = x + 0.49;
-  p.box(STEEL, ZINC, [hx, 1.12, front - 0.008], [0.055, 0.27, 0.006], { r: 0.002 });
-  p.run(STEEL, ZINC, [V(hx, 1.2, front - 0.01), V(hx, 1.2, front - 0.062), V(hx - 0.13, 1.2, front - 0.062)], 0.0085, 0.02); // prettier-ignore
-  p.rod(STEEL, ZINC, V(hx, 1.2, front - 0.008), V(hx, 1.2, front - 0.02), 0.016);
-  p.box(VOID, BLACK, [hx, 1.06, front - 0.0115], [0.007, 0.024, 0.002]);
+  p.box(DOOR, GREEN, [x, 2.221, face + 0.035], [1.09, 0.08, 0.07], { shade: 0.72, r: 0.006 });
+  p.box(STEEL, ZINC, [x, 0.008, Z + 0.07], [1.1, 0.016, 0.14], { shade: 0.7 });
+
+  // the leaf hangs a little askew: the gap at the top grows towards the lock
+  const sag = new THREE.Matrix4().makeRotationZ(-0.0075).setPosition(x - 0.53, 0.03, 0),
+    W = 1.05,
+    H = 2.125,
+    lit = (a, b) =>
+      1.25 *
+      (1 - 0.5 * Math.exp((b - H) / 0.07)) *
+      (1 - 0.35 * Math.exp(-a / 0.03)) *
+      (1 - 0.35 * Math.exp((a - W) / 0.03));
+  const sheet = (x0, x1, y0, y1, out, thick) =>
+    p.sheet(DOOR, GREEN, [x0, x1, y0, y1], front - out, thick, (a, b) => dent(a - W / 2, b), lit, sag);
+  sheet(0, W, 0, H, 0, 0.03);
+  for (const [x0, x1, y0, y1] of [
+    [0.004, 0.066, 0.004, H - 0.004],
+    [W - 0.066, W - 0.004, 0.004, H - 0.004],
+    [0.066, W - 0.066, 0.004, 0.066],
+    [0.066, W - 0.066, 0.9, 0.95],
+    [0.066, W - 0.066, H - 0.066, H - 0.004],
+  ])
+    sheet(x0, x1, y0, y1, 0.006, 0.006);
+  for (const y of [0.34, 1.9]) {
+    const a = x - 0.535,
+      z = face - 0.008;
+    p.box(DOOR, GREEN, [a - 0.03, y, z + 0.006], [0.05, 0.13, 0.005], { r: 0.002 });
+    p.rod(DOOR, GREEN, V(a, y - 0.075, z), V(a, y - 0.002, z), 0.0135);
+    p.rod(DOOR, GREEN, V(a, y + 0.002, z), V(a, y + 0.075, z), 0.0135);
+    p.rod(STEEL, ZINC, V(a, y + 0.075, z), V(a, y + 0.084, z), 0.008);
+  }
+  // handle: a bent bar on a worn plate, it does not come up all the way any more; the keyhole under it
+  const hx = x + 0.487,
+    hz = front - 0.006;
+  p.box(STEEL, ZINC, [hx, 1.12, hz - 0.003], [0.05, 0.25, 0.006], { r: 0.002 });
+  for (const y of [1.012, 1.228])
+    p.rod(STEEL, ZINC, V(hx, y, hz), V(hx, y, hz - 0.008), 0.0055, { r2: 0.004, sides: 8 });
+  p.run(STEEL, ZINC, [V(hx, 1.18, hz), V(hx, 1.18, hz - 0.052), V(hx - 0.125, 1.155, hz - 0.052)], 0.0085, 0.02);
+  p.rod(STEEL, ZINC, V(hx, 1.18, hz), V(hx, 1.18, hz - 0.014), 0.016);
+  p.box(VOID, BLACK, [hx, 1.06, hz - 0.006], [0.007, 0.024, 0.002]);
   // hasp and padlock
-  p.box(STEEL, ZINC, [x + 0.45, 1.45, front - 0.009], [0.11, 0.036, 0.005], { r: 0.002 });
-  p.box(STEEL, ZINC, [x + 0.48, 1.45, front - 0.02], [0.006, 0.03, 0.03], { r: 0.002 });
-  p.box(STEEL, ZINC, [x + 0.52, 1.45, front - 0.02], [0.05, 0.03, 0.005], { r: 0.002 });
+  const lz = face - 0.004;
+  p.box(STEEL, ZINC, [x + 0.47, 1.45, lz], [0.15, 0.036, 0.005], { r: 0.002 });
+  p.box(STEEL, ZINC, [x + 0.575, 1.45, lz + 0.002], [0.045, 0.06, 0.005], { r: 0.002 });
+  p.box(STEEL, ZINC, [x + 0.525, 1.45, lz - 0.012], [0.006, 0.03, 0.03], { r: 0.002 });
   const arc = [V(-0.017, 0, 0), V(-0.017, 0.035, 0), V(0, 0.05, 0), V(0.017, 0.035, 0), V(0.017, 0, 0)];
-  const at = new THREE.Matrix4().makeRotationZ(0.12).setPosition(x + 0.485, 1.413, front - 0.03);
+  const at = new THREE.Matrix4().makeRotationZ(0.12).setPosition(x + 0.53, 1.413, lz - 0.02);
   p.tube(STEEL, '#8d8c88', new THREE.CatmullRomCurve3(arc), 0.0042, { n: 14, matrix: at });
   p.box(STEEL, '#6b5a35', [0, -0.022, 0], [0.052, 0.045, 0.022], { r: 0.005, matrix: at });
-  m.shadow(x, 1.08, 1.16, 2.16, 0.16, 0.5);
+  m.stain(x - 0.66, 0.3, 0.16, 0.3);
 }
 
 // ---- cabinets ----
