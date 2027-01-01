@@ -32,7 +32,7 @@ There are no model or texture files. Everything you see is generated in code, in
 - **Weapon:** 800 rounds per minute, a moving bolt, ejected casings, separate reloads for an empty and a partly full magazine, and a sight whose reticle shows where the bullet goes.
 - **Bullets:** they pass through thin boards, cardboard and partitions.
 - **Enemies:** A* navigation, sight and hearing, cover selection, suppression, and a ragdoll fall.
-- **Sound:** synthesised with Web Audio at start-up, except for the recorded footsteps.
+- **Sound:** recorded footsteps, shots, reloads, casings and bullet hits; the rest is synthesised with Web Audio at start-up.
 
 ## Run locally
 
@@ -59,8 +59,13 @@ If you change the level in `js/level.js`, bake the light again with `npm run bak
 | `js/bullets.js` | Bullet flight, hits, penetration |
 | `js/player.js` | Movement and camera |
 | `js/fx.js` | Particles, casings, bullet marks |
-| `js/audio.js` | Sound synthesis |
+| `js/audio.js` | Sound synthesis and playback of the recordings |
+| `sounds/` | Recordings, see Credits |
 | `js/input.js`, `js/states.js`, `js/ui.js`, `js/settings.js` | Controls, game states, menus and HUD, saved settings |
 | `test/` | Golden test, bot, and tools for screenshots and frame times, see `CLAUDE.md` |
-| `tools/` | Converts drawings from Figma |
+| `tools/` | Converts drawings from Figma, cuts recordings |
 | `docs/status.md` | Goal, decisions, what is done and what is next |
+
+## Credits
+
+Some of the sound effects are from [Soundstripe](https://www.soundstripe.com), cut and edited for the game. They are not covered by any licence of this repository: please do not reuse the files in `sounds/`, get them from Soundstripe instead.
